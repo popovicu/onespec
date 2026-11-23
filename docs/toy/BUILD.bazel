@@ -11,8 +11,12 @@ load(
     "onespec_system_rtl",
 )
 load("@onespec//onespec:parts.bzl", "console", "ram")
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load(":board.bzl", "BOARD")
 load(":toy.bzl", "TOY")
+
+# The files the tutorial shows whole.
+SOURCES = ["toy.bzl", "board.bzl", "sum.s", "hello.s"]
 
 onespec(name = "toy", spec = TOY, visibility = ["//visibility:public"])
 
@@ -39,3 +43,14 @@ onespec_program_test(
 )
 
 onespec_system_rtl(name = "board_rtl", system = ":board", programs = [":hello"])
+
+sh_test(
+    name = "tutorial_test",
+    size = "small",
+    srcs = ["tutorial_test.sh"],
+    args = [
+        "$(rootpath //docs:tutorial.md)",
+        "$(rootpath BUILD.bazel)",
+    ] + ["$(rootpath %s)" % f for f in SOURCES],
+    data = ["//docs:tutorial.md", "BUILD.bazel"] + SOURCES,
+)
