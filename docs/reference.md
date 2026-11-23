@@ -145,3 +145,102 @@ space. Addresses no device answers read 0 and ignore writes.
 takes the next byte of the simulator's standard input; `STATUS` reads
 whether one is waiting.
 
+## The semantics language
+
+Instructions, interrupts, and simple devices say what they do in it.
+
+```
+if rs == 0 { pc <- pc + (off << 1) } else { pc <- pc + 2 }
+```
+
+**Statements**, separated by `;` (a trailing `;` is fine):
+
+| Statement | Meaning |
+| --- | --- |
+| `place <- expr` | Change state. |
+| `let name = expr` | A temporary, visible to the statements after it. |
+| `if cond { ... } else { ... }` | `else` is optional, and may be followed by another `if`. |
+
+**Places** are `pc`, a register operand, a state register, and
+`memN[addr]` (N bits at `addr`, a multiple of 8, at most a word). In a
+device: its registers, an array element `name[i]`, an output port, and
+in `read`, `value`.
+
+**Expressions** are numbers (`10`, `0x1f`, `0b101`, `1_000`, `'a'`),
+names, `memN[addr]` (zero-extended), `name[i]`, `-x`, `~x`, `(x)`,
+`c ? a : b` (loosest of all), and these binary operators, tightest
+first:
+
+| Binds | Operators |
+| --- | --- |
+| 6 | `+` `-` |
+| 5 | `<<` `>>u` `>>s` |
+| 4 | `&` |
+| 3 | `^` |
+| 2 | `|` |
+| 1 | `==` `!=` `<s` `<u` `<=s` `<=u` `>s` `>u` `>=s` `>=u` |
+
+Comparisons give 1 or 0, and cannot be chained: `a & 1 == 0` is
+`(a & 1) == 0`. There is no `*`, `/`, or `%`. Anything that depends on
+signedness says which: a bare
+`<` or `>>` is an error. Every value is one word. Arithmetic wraps;
+shifting by the word width or more gives 0 (`<<`, `>>u`) or copies of
+the sign bit (`>>s`).
+
+**Rules** the check enforces:
+
+- Every read sees the state from before; the writes happen together at
+  the end, in order.
+- `pc` is assigned exactly once on every path, in instructions and
+  interrupts. Nothing advances it otherwise.
+- Nothing is assigned twice on one path. An array is assigned at most
+  once on a path, whatever the element: it has one write port.
+- On any path, memory is read at most once, never in a branch of
+  `?:` (use `if`), and not touched again after it is written.
+- Fixed fields and output ports cannot be read; immediates, constants,
+  `let` names, input ports, and `offset` cannot be assigned. In `read`,
+  `value` cannot be read; in `write`, it cannot be assigned.
+
+## Assembly
+
+One instruction or directive per line, written as the instruction's
+template says.
+
+| Written | Meaning |
+| --- | --- |
+| `# text` | A comment, to the end of the line. |
+| `loop:` | A label: the address of what follows. It may share a line with an instruction. |
+| `NAME = expr` | A definition; it may use earlier ones. A system's symbols are definitions. |
+| `.byte 1, 2` / `.word msg, 0x10` | Bytes, or words in the ISA's byte order; values are expressions, so a label gives an address table. |
+| `.ascii "Hi\n"` | The bytes of a string; `\n \t \r \0 \\ \"` are escapes. No 0 is added. |
+| `.zero 8` | Zero bytes. |
+
+Registers are written `<file><index>` or by alias. An immediate is an
+expression: numbers (decimal, `0x`, `0b`) and names, each optionally
+negated with `-`, joined by `+ - & | << >>`, evaluated strictly left to
+right, with no parentheses; shift amounts are 0 to 63. The result must
+fit the field as the field reads it: -128..127 for a signed 8-bit
+field, 0..255 for an unsigned one. `.byte` and `.word` take either.
+
+Where an instruction jumps by an immediate, a name (a label or any
+other symbol) is an address, which the assembler converts to what the
+field holds. It reads how from the `pc` assignment, at the top level or
+inside `if`, which must have one of these shapes:
+
+| Semantics | The field holds |
+| --- | --- |
+| `pc <- pc + off`, `pc <- off + pc`, `pc <- pc + (off << k)` | The distance from the instruction's own address, shifted right by `k`. |
+| `pc <- off`, `pc <- off << k` | The address, shifted right by `k`. |
+
+Any other shape, such as `pc <- pc + 2 + (off << 1)` or one through a
+`let`, makes a name its plain address, with no error. A plain number is
+the field's value as it stands.
+
+There is no `.org` or `.align`: data before code shifts the code after
+it, so put data after the code.
+
+Errors name the file and line: `sum.s:3: OutOfRange`. The kinds are
+`UnknownInstruction`, `Syntax`, `UnknownRegister`, `BadNumber`,
+`OutOfRange`, `UnknownName`, `DuplicateName`, `Misaligned`, `TooLong`,
+`UnknownDirective`, and `BadString`.
+
