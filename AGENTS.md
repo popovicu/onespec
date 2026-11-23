@@ -28,6 +28,11 @@ understood it, and `x_rs_<module>` (`insn`, `machine`, `execute`,
 - Then `bazel test //...`: program tests, conformance, and RTL.
 - `bazel run` runs elsewhere: pass absolute paths
   (`$PWD/prog.s`, `$PWD/bazel-bin/prog.bin`).
+- Tools for an ISA (a compiler, a debugger, an emulator, a test
+  generator) use its generated crate, `:<isa>`, from Rust, or
+  `:<isa>_json` from any other language. Never re-encode instructions
+  or re-implement the semantics by hand; see
+  [`docs/reference.md`](docs/reference.md#generated-rust-crates).
 - Never edit generated files. Everything comes from the spec, so the fix
   is always in the `.bzl`.
 
@@ -68,6 +73,8 @@ zero-extend: sign-extend in the semantics if an instruction needs it.
   little-endian ISA a console whose `size` absorbs the rest of the word.
 - **Memory at 0.** Programs load at address 0, so a system needs RAM
   there. There is no `.org` or `.align`: put data after the code.
+- **`Insn` operands are field bits**: a signed 8-bit `imm` of -1 is
+  `Insn::Addi { imm: 0xff, .. }`.
 - **Test values are unsigned**: `expect = {"r1": 0xffff}`, not `-1`.
 - **OSA needs six different registers** that are not constant
   (`sp`, `link`, `a`, `b`, `t`, `u`), and pointer arithmetic counts in

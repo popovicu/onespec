@@ -109,6 +109,38 @@ its own, and how to use OneSpec from another repository.
 a repository of its own; [`docs/reference.md`](docs/reference.md) has
 everything to look up; [`AGENTS.md`](AGENTS.md) is for AI agents.
 
+## From Rust
+
+The assembler and the simulators are small programs over the ISA's
+Rust crate, and the crate is yours too: build instructions as values,
+assemble and disassemble, and run the ISA on memory and devices of your
+own. A compiler back end, a debugger, a test generator, or an emulator
+in firmware or a browser starts from the same checked spec as
+everything else, and stays in step with it. The crate is `no_std`.
+
+```rust
+use iota::{Insn, Reference, Sim};
+
+// Instructions are values: encode, decode, and print them.
+let insn = Insn::Addi { rd: 3, rs1: 3, imm: 7 };
+assert_eq!(Insn::decode(insn.encode()), Some(insn));
+assert_eq!(insn.to_string(), "addi a0, a0, 7");
+
+// Assemble a program and run it, in your own process.
+let program = iota::asm::assemble("ldi a0, 35\naddi a0, a0, 7").unwrap();
+let mut sim = Reference::new();
+sim.load(&program);
+sim.step().unwrap();
+sim.step().unwrap();
+assert_eq!(sim.state().x[3], 42);
+```
+
+`Machine::step` runs one instruction on anything that implements `Bus`,
+and a system's crate puts the machine on its devices. The
+[tutorial](docs/tutorial.md#8-toy-from-rust) does all of this for a new
+ISA, and [`trace.rs`](iota-isa/examples/trace.rs) is a tracer built on
+the crate in 60 lines.
+
 ## Layout
 
 | Path | What it is |
