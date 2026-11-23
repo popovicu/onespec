@@ -244,3 +244,80 @@ Errors name the file and line: `sum.s:3: OutOfRange`. The kinds are
 `OutOfRange`, `UnknownName`, `DuplicateName`, `Misaligned`, `TooLong`,
 `UnknownDirective`, and `BadString`.
 
+## OSA
+
+A small C-like language with one compiler for every ISA that has an
+`osa` section.
+
+```c
+var count;                          // a global word, starting at 0
+var greeting: *u8 = "hello\n";
+
+fn puts(s: *u8) {
+    var out: *u8 = CONSOLE_DATA;    // a system's symbol
+    while *s != 0 {
+        *out = *s;
+        s = s + 1;
+    }
+}
+
+fn main() {
+    var buf: word[4];
+    buf[0] = 7;
+    puts(greeting);
+    return buf[0];
+}
+```
+
+- **Program**: globals (`var`) and functions (`fn`), in any order. It
+  starts at `main`; what `main` returns ends up in the `a` register.
+  `//` starts a comment.
+- **Types**: a plain variable is a word. A pointer says what it points
+  at: `*word`, `*u8`, `*u16`, `*u32`, `*u64` (each width needs its load
+  and store recipes). An array, `u8[16]` or `word[4]`, takes no initial
+  value (a global one starts zeroed); its name is its address. A
+  global starts as a number, a symbol, or a string. Parameters are words
+  or pointers.
+- **Statements**: `var x: ty = e;`, `x = e;`, `*p = e;`, `p[i] = e;`,
+  `if c { } else { }` (with `else if`), `while c { }`, `break;`,
+  `return e;` or `return;`, and a call on its own.
+- **Expressions**: numbers, `'a'`, `"text"` (a `*u8` to its bytes and a
+  0), names, calls, `*p`, `&x`, `p[i]` (the same as `*(p + i)`), and the
+  semantics language's operators, signedness included. Pointer
+  arithmetic counts in elements, as in C: write the pointer first, `p + n`.
+- **Interrupts**: at most one `interrupt fn name() { }`, with no
+  parameters, which runs each time the program is interrupted. The ISA
+  needs the interrupt recipes, and its `interrupt`'s `then` must jump
+  to the code right after `interrupt_start`.
+- **Library**: `@onespec//onespec/osa:arith` has `mul(a, b)`,
+  `divu(n, d)`, `modu(n, d)`, and `divmod(n, d, rem)`, unsigned.
+
+### OSA recipes
+
+Each recipe is assembly, one instruction per line, in which `{a}`,
+`{b}`, `{t}`, `{u}` stand for those registers, `{k}` for a constant, and
+`{label}` for a label. A recipe does what its meaning says and may change
+`t`, `u`, and its result, nothing else. `{a}` may be played by another
+register: `push`, `pop`, `load_frame`, and `store_frame` must work with
+`a`, `b`, and `link` as `{a}`; `const`, `frame`, and the loads with `a`
+and `b`. `{k}` is an unsigned word (-4 is 65532 on 16 bits), except in
+narrow versions, which take it signed. The full table, with each meaning, is
+`RECIPES` in [`onespec/osa/src/target.rs`](../onespec/osa/src/target.rs).
+
+| Recipes | Required |
+| --- | --- |
+| `const` `frame` `adjust_sp` `move` `push` `pop` | yes |
+| `load8` `store8`, and the loads and stores of the word's width | yes |
+| other widths: `load16` ... `store64` | for pointers to them |
+| `add` `sub` `and` `or` `xor` `shl` `shru` `shrs` `eq` `lts` `ltu` | yes |
+| `jump` `branch_zero` `call` `return` `halt` | yes |
+| `load_frame` `store_frame` `add_k` `and_k` `shl_k` `shru_k` `shrs_k` | no: smaller code |
+| `interrupt_start` `interrupt_enter` `interrupt_exit` `interrupts_on` | for `interrupt fn` |
+
+A recipe that takes `{k}` or `{label}` may also have narrow versions,
+named `<recipe>_s<bits>`: `frame_s6` is `frame` for a constant that fits
+6 signed bits, `jump_s9` is `jump` for a label within 256 instructions
+back or 255 ahead. The compiler picks the narrowest that fits. Each ISA
+with recipes gets `<isa>_osa_test`, which runs every recipe on the
+reference simulator and compares it with OSA's interpreter.
+
