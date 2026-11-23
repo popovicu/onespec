@@ -11,6 +11,7 @@ load(
     "onespec_system_rtl",
 )
 load("@onespec//onespec:parts.bzl", "console", "ram")
+load("@rules_rust//rust:defs.bzl", "rust_test", "rustfmt_test")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load(":board.bzl", "BOARD")
 load(":toy.bzl", "TOY")
@@ -40,6 +41,20 @@ onespec_program_test(
     srcs = ["hello.s"],
     expect_writes = {"console.DATA": "hello.out"},
     system = ":board",
+)
+
+rust_test(
+    name = "toy_test",
+    size = "small",
+    srcs = ["toy_test.rs"],
+    compile_data = ["hello.s"],
+    edition = "2024",
+    deps = [":board", ":toy"],
+)
+
+rustfmt_test(
+    name = "rustfmt_test",
+    targets = [":toy_test"],
 )
 
 onespec_system_rtl(name = "board_rtl", system = ":board", programs = [":hello"])
