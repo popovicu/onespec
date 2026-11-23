@@ -3,6 +3,8 @@
 Each layer below works on its own: take the one you need and ignore the
 rest. Why each layer is the way it is lives in [`DESIGN.md`](../DESIGN.md);
 [Iota's README](../iota-isa/README.md) walks through them together.
+Every argument, rule, and language is in
+[`docs/reference.md`](../docs/reference.md).
 
 ```
 spec (.bzl) ──onespec check──> checked spec (.json) ──generators──> reference doc (.md)

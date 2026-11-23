@@ -105,6 +105,7 @@ And rules around them:
 
 [`onespec/README.md`](onespec/README.md) shows how to use each of these on
 its own, and how to use OneSpec from another repository.
+[`docs/reference.md`](docs/reference.md) has everything to look up.
 
 ## Layout
 
@@ -118,6 +119,7 @@ its own, and how to use OneSpec from another repository.
 | `onespec/rtl/` | Running generated SystemVerilog in Verilator. |
 | `onespec/web/` | The browser playground. |
 | `iota-isa/` | Iota, built with OneSpec's public API only. |
+| `docs/` | The reference. |
 
 [Kappa](https://github.com/popovicu/kappa-isa), Iota plus interrupts, is an
 ISA built from outside this repository.

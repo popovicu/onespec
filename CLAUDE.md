@@ -21,7 +21,8 @@ artifact via Bazel. Read `README.md` first.
 - When code changes, update the doc that describes it in the same commit,
   or delete the stale text.
 - Allowed docs: `README.md` (what and how), `onespec/README.md` (using
-  each layer), `DESIGN.md` (decisions and why, edited in place),
+  each layer), `docs/reference.md` (everything to look up),
+  `DESIGN.md` (decisions and why, edited in place),
   `REVISIT.md` (provisional decisions to come back to), `CLAUDE.md` (this
   file), and one `README.md` per ISA. Nothing else unless agreed.
 
