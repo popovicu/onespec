@@ -410,6 +410,38 @@ and instruction types: `u8`, `u16`, `u32`, or `u64`, as `address_bits`,
 | `conformance::run_program(&mut dyn Sim, program, max_steps)` | A program on both, compared after every step, until it halts, faults, or runs `max_steps`. `Ok` with the steps run. |
 | `conformance::Divergence` | `case`, `insn` (its assembly), and `differences`, one `what: reference vs candidate` line each; `Display`. |
 
+With an `osa` section, the crate also has the module `osa`: `WORD_BITS`,
+`BIG_ENDIAN`, `REGISTERS` (each role and its register), `RECIPES`, and
+`register(&machine, role)` and `set_register(&mut machine, role, value)`
+to read and write a register by its role.
+
+### The OSA compiler
+
+`@onespec//onespec/osa` is the crate `onespec_osa`, the OSA compiler for
+every ISA. It knows a target only through a `target::Target` made from
+that ISA's `osa` module, here Iota's:
+
+```rust
+let target = Target {
+    word_bits: iota::osa::WORD_BITS,
+    big_endian: iota::osa::BIG_ENDIAN,
+    registers: &iota::osa::REGISTERS,
+    recipes: iota::osa::RECIPES,
+};
+```
+
+| Item | What it is |
+| --- | --- |
+| `driver::Source { name, text }` | A source file; `name` is for errors. |
+| `driver::compile(&sources, &symbols, &target, stack_top) -> Result<String, String>` | The sources, in order, as one program in assembly, for the ISA crate's `asm::assemble`. `symbols` is a `BTreeMap<String, u64>`; `stack_top` 0 is the top of memory. An error reads `name:line:column: message`. |
+| `driver::interpret(&sources, &symbols, &target, stack_top, &size) -> Result<u64, String>` | What `main` returns, as OSA's interpreter runs it. `size` gives the bytes an assembly assembles to, so that globals are where the compiled program has them. |
+| `driver::symbols(text)` | A symbols file, such as `board.s`, as a map. |
+| `driver::value(expr, &symbols)` | An expression of numbers and symbols, such as `"RAM + RAM_SIZE"`. |
+| `ARITH` | The source of `@onespec//onespec/osa:arith` (`mul`, `divu`, `modu`, `divmod`), to compile before a program that uses them. |
+
+[`iota-isa/examples/run_osa.rs`](../iota-isa/examples/run_osa.rs)
+compiles, assembles, and runs a program with them.
+
 ### The system crate
 
 `:board` is the crate `board`; use it with the ISA's crate, for `Sim`.

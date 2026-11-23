@@ -220,7 +220,9 @@ ISA whose spec has an `osa` section (`osa_target`: six registers by role
 and a recipe per operation, plus optional ones for smaller code; see
 `onespec/osa/src/target.rs`). Such an ISA
 gets `:my_isa_osa`, the compiler, and `:my_isa_osa_test`, which checks
-every recipe on the reference simulator.
+every recipe on the reference simulator. The compiler is also a Rust library,
+`//onespec/osa`; see
+[`docs/reference.md`](../docs/reference.md#the-osa-compiler).
 
 ```c
 fn print(n) {

@@ -475,7 +475,9 @@ bazel test //...
   three registers that can change, so it cannot; Iota's `osa` section in
   [`iota-isa/iota.bzl`](../iota-isa/iota.bzl) is a complete one, and
   [`onespec/README.md`](../onespec/README.md#9-osa-programs) shows how to
-  use it.
+  use it. The compiler is a Rust library too, the crate `onespec_osa`:
+  [`run_osa.rs`](../iota-isa/examples/run_osa.rs) compiles, assembles,
+  and runs OSA in one process.
 - **A simulator of your own** plugs in through the generated `Sim` trait
   and is checked against the reference with `onespec_conformance_test`;
   Iota's [`fast/`](../iota-isa/fast) is one.

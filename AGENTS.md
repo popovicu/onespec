@@ -29,8 +29,9 @@ understood it, and `x_rs_<module>` (`insn`, `machine`, `execute`,
 - `bazel run` runs elsewhere: pass absolute paths
   (`$PWD/prog.s`, `$PWD/bazel-bin/prog.bin`).
 - Tools for an ISA (a compiler, a debugger, an emulator, a test
-  generator) use its generated crate, `:<isa>`, from Rust, or
-  `:<isa>_json` from any other language. Never re-encode instructions
+  generator) use its generated crate, `:<isa>`, and the OSA compiler,
+  `@onespec//onespec/osa`, from Rust, or `:<isa>_json` from any other
+  language. Never re-encode instructions
   or re-implement the semantics by hand; see
   [`docs/reference.md`](docs/reference.md#generated-rust-crates).
 - Never edit generated files. Everything comes from the spec, so the fix
