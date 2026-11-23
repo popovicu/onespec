@@ -321,3 +321,51 @@ back or 255 ahead. The compiler picks the narrowest that fits. Each ISA
 with recipes gets `<isa>_osa_test`, which runs every recipe on the
 reference simulator and compares it with OSA's interpreter.
 
+## Bazel rules
+
+Every rule takes the common attributes (`visibility`, `tags`, `size`,
+...). `isa` is an `onespec` target; `system` an `onespec_system` target,
+whose symbols the programs get. Where a rule takes either, give one.
+
+| Rule | Arguments | Makes |
+| --- | --- | --- |
+| `onespec` | `name`, `spec` (an `isa`) | The ISA; see below. |
+| `onespec_program` | `srcs`, `isa` or `system` | `<name>.bin`, the sources assembled in order. |
+| `onespec_program_test` | `srcs`, `isa` or `system`, `expect`, `expect_writes`, `stdin`, `max_steps` | A test that the program halts within `max_steps` (default 100000), with registers as in `expect` (`{"r1": 55}`: any register, alias, state register, or `"pc"`, with an unsigned value, `0xffff` rather than `-1`) and the bytes written to device registers as in `expect_writes` (`{"console.DATA": "out.txt"}`). |
+| `onespec_conformance_test` | `isa`, `sim`, `new_sim`, `programs`, `system` | A test of the Rust simulator `sim` (`new_sim`: an expression making one) against the reference. |
+| `onespec_mmio_contract` | `spec` (an `mmio_contract`) | The contract; the crate `<contract>_contract`; `_sv_package` and `_sv_skeleton`. |
+| `onespec_mmio_device` | `contract`, `logic`, `rtl` | A device from hand-written logic: a Rust library defining a type named after the contract (`uart` → `Uart`) that implements its trait; `rtl` is its SystemVerilog. `<name>_check` fails to build if it does not. |
+| `onespec_simple_mmio_device` | `spec` (a `simple_mmio_device`) | A device; `_contract`, `_logic`, `_sv`, `_sv_lint_test`. |
+| `onespec_system` | `isa`, `spec` (a `system`) | The system; see below. |
+| `osa_library` | `srcs`, `deps` | OSA sources for programs to depend on. |
+| `osa_binary` | `srcs`, `deps`, `isa` or `system`, `stack_top` | `<name>.s` and `<name>.bin`. `stack_top` is an expression, such as `"RAM + RAM_SIZE"`; `"0"` (the default) is the top of memory. |
+| `osa_test` | as `osa_binary`, and `expect`, `expect_writes`, `stdin`, `max_steps` | On an ISA: that `main` returns what OSA's interpreter says, and `expect`. On a system: `expect` and `expect_writes`. `stdin` needs a system. |
+| `onespec_diff_test` | `programs` (two), `compare`, `isa` or `system` | Both programs halt, alike in `compare`: register names or `device.REGISTER`. |
+| `onespec_rtl_test` | `isa`, `program` | The core in Verilator retires the same instructions, changing the same registers, as the simulator. |
+| `onespec_system_rtl` | `system`, `programs`, `stdin` | The system in SystemVerilog, `_src`, `_lint_test`, and `<name>_<program>_test`: the same trace, every write included, as the simulator. `stdin` is `{program: file}`: more programs, not in `programs`, each run reading `file`. |
+| `onespec_flashed_rtl` | `system`, `program`, `stdin` | One SystemVerilog file with the program already in memory, `_src`; `_test` checks its trace. |
+| `onespec_playground` | `title`, `isa` or `system`, `stack_top`, `example` | `bazel run` serves a page on http://127.0.0.1:8000/ to write and run programs. |
+
+`onespec(name = "toy", ...)` makes:
+
+| Target | What it is |
+| --- | --- |
+| `:toy` | The ISA for the other rules, and the Rust crate `toy` (named after the spec). |
+| `:toy_json` | The checked spec (`toy.json`); building it runs only the check. |
+| `:toy_md` | The reference document (`toy.md`). |
+| `:toy_asm` | `toy_asm <in.s>... <out.bin>`: the sources, in order, as one program. |
+| `:toy_sim` | `toy_sim <program.bin> [--max-steps N] [--trace] [--expect NAME=VALUE]...`: runs until an instruction jumps to itself. |
+| `:toy_sv`, `:toy_rtl` | The core in SystemVerilog (`toy_core`), and in Verilator: `toy_rtl program.bin` prints a trace. |
+| `:toy_rtl_corpus_test` | The conformance corpus on the core and on the reference, compared. |
+| `:toy_osa`, `:toy_osa_test` | With an `osa` section: the compiler, and the check of every recipe. |
+
+`onespec_system(name = "board", ...)` makes `:board` (for the other
+rules, and the Rust crate `board`, whose `System` implements `Sim`),
+`:board_json`, `:board_md` (the address map and every device),
+`:board_sim` (which also prints the bytes written to each device
+register; `--expect-writes DEVICE.REGISTER=FILE` checks one), and
+`:board_symbols` (`board.s`: each device's base and size, as `CONSOLE`
+and `CONSOLE_SIZE`, and each constant's address, as `CONSOLE_DATA`).
+
+The modules of the generated Rust crate are listed in
+[`onespec/README.md`](../onespec/README.md#4-the-rust-crate).
