@@ -111,35 +111,72 @@ everything to look up; [`AGENTS.md`](AGENTS.md) is for AI agents.
 
 ## From Rust
 
-The assembler and the simulators are small programs over the ISA's
-Rust crate, and the crate is yours too: build instructions as values,
-assemble and disassemble, and run the ISA on memory and devices of your
-own. A compiler back end, a debugger, a test generator, or an emulator
-in firmware or a browser starts from the same checked spec as
-everything else, and stays in step with it. The crate is `no_std`.
+The assembler, the simulators, and the OSA compiler are libraries, and
+the command-line tools are thin programs over them. Your own Rust program
+can do what they do: compile, assemble, disassemble, and run code on
+memory and devices of its own, with no files and no subprocesses. A
+compiler back end, a JIT's tests, a debugger, or an emulator in firmware
+or a browser starts from the same checked spec as everything else, and
+stays in step with it. The libraries are `no_std`.
+
+[`iota-isa/examples/run_osa.rs`](iota-isa/examples/run_osa.rs), whole:
 
 ```rust
-use iota::{Insn, Reference, Sim};
+//! Compiles an OSA program for Iota, assembles it, and runs it, all in
+//! this process: the compiler, the assembler, and the simulator are
+//! libraries. Usage: `run_osa <program.osa>`.
 
-// Instructions are values: encode, decode, and print them.
-let insn = Insn::Addi { rd: 3, rs1: 3, imm: 7 };
-assert_eq!(Insn::decode(insn.encode()), Some(insn));
-assert_eq!(insn.to_string(), "addi a0, a0, 7");
+use iota::{Reference, Sim};
+use onespec_osa::driver::{Source, compile};
+use onespec_osa::target::Target;
+use std::collections::BTreeMap;
 
-// Assemble a program and run it, in your own process.
-let program = iota::asm::assemble("ldi a0, 35\naddi a0, a0, 7").unwrap();
-let mut sim = Reference::new();
-sim.load(&program);
-sim.step().unwrap();
-sim.step().unwrap();
-assert_eq!(sim.state().x[3], 42);
+fn main() {
+    let path = std::env::args().nth(1).expect("usage: run_osa <program.osa>");
+    let text = std::fs::read_to_string(&path).expect("cannot read the program");
+
+    // OSA to assembly, as Iota's spec says how.
+    let target = Target {
+        word_bits: iota::osa::WORD_BITS,
+        big_endian: iota::osa::BIG_ENDIAN,
+        registers: &iota::osa::REGISTERS,
+        recipes: iota::osa::RECIPES,
+    };
+    let source = Source { name: &path, text: &text };
+    let asm = compile(&[source], &BTreeMap::new(), &target, 0).unwrap_or_else(|e| panic!("{e}"));
+
+    // Assembly to machine code.
+    let program = iota::asm::assemble(&asm).unwrap_or_else(|(line, e)| panic!("line {line}: {e:?}"));
+
+    // Machine code, run until an instruction jumps to itself.
+    let mut sim = Reference::new();
+    sim.load(&program);
+    loop {
+        let pc = sim.state().pc;
+        sim.step().expect("not an instruction");
+        if sim.state().pc == pc {
+            break;
+        }
+    }
+    let result = iota::osa::register(&sim.state(), "a");
+    println!("{} bytes; main returned {result}", program.len());
+}
 ```
 
-`Machine::step` runs one instruction on anything that implements `Bus`,
-and a system's crate puts the machine on its devices. The
-[tutorial](docs/tutorial.md#8-toy-from-rust) does all of this for a new
-ISA, and [`trace.rs`](iota-isa/examples/trace.rs) is a tracer built on
-the crate in 60 lines.
+```bash
+bazel run //iota-isa/examples:run_osa -- $PWD/iota-isa/programs/sum.osa
+```
+
+```
+42 bytes; main returned 55
+```
+
+Instructions are values too: `Insn::Addi { rd: 3, rs1: 3, imm: 7 }`
+encodes, decodes, and prints as `addi a0, a0, 7`. The
+[tutorial](docs/tutorial.md#8-toy-from-rust) uses the crates of a new
+ISA, [`trace.rs`](iota-isa/examples/trace.rs) is a tracer built on
+Iota's, and [the reference](docs/reference.md#generated-rust-crates)
+lists every item.
 
 ## Layout
 

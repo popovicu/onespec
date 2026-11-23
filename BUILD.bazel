@@ -1,1 +1,17 @@
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+
 exports_files(["rustfmt.toml"])
+
+sh_test(
+    name = "readme_test",
+    size = "small",
+    srcs = ["//tools:code_block_test.sh"],
+    args = [
+        "$(rootpath README.md)",
+        "$(rootpath //iota-isa/examples:run_osa.rs)",
+    ],
+    data = [
+        "README.md",
+        "//iota-isa/examples:run_osa.rs",
+    ],
+)
