@@ -105,7 +105,9 @@ And rules around them:
 
 [`onespec/README.md`](onespec/README.md) shows how to use each of these on
 its own, and how to use OneSpec from another repository.
-[`docs/reference.md`](docs/reference.md) has everything to look up.
+[`docs/tutorial.md`](docs/tutorial.md) builds a new ISA from nothing, in
+a repository of its own; [`docs/reference.md`](docs/reference.md) has
+everything to look up.
 
 ## Layout
 
@@ -119,7 +121,7 @@ its own, and how to use OneSpec from another repository.
 | `onespec/rtl/` | Running generated SystemVerilog in Verilator. |
 | `onespec/web/` | The browser playground. |
 | `iota-isa/` | Iota, built with OneSpec's public API only. |
-| `docs/` | The reference. |
+| `docs/` | The tutorial and the reference. |
 
 [Kappa](https://github.com/popovicu/kappa-isa), Iota plus interrupts, is an
 ISA built from outside this repository.
