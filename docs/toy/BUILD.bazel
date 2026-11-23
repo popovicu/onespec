@@ -1,0 +1,41 @@
+# Toy, the ISA docs/tutorial.md builds. Every rule the tutorial shows is
+# here as it shows it.
+
+load(
+    "@onespec//onespec:defs.bzl",
+    "onespec",
+    "onespec_program",
+    "onespec_program_test",
+    "onespec_simple_mmio_device",
+    "onespec_system",
+    "onespec_system_rtl",
+)
+load("@onespec//onespec:parts.bzl", "console", "ram")
+load(":board.bzl", "BOARD")
+load(":toy.bzl", "TOY")
+
+onespec(name = "toy", spec = TOY, visibility = ["//visibility:public"])
+
+onespec_program_test(
+    name = "sum_test",
+    srcs = ["sum.s"],
+    expect = {"r1": 55},
+    isa = ":toy",
+)
+
+onespec_simple_mmio_device(name = "ram", spec = ram(0x1000))
+
+onespec_simple_mmio_device(name = "console", spec = console())
+
+onespec_system(name = "board", isa = ":toy", spec = BOARD)
+
+onespec_program(name = "hello", srcs = ["hello.s"], system = ":board")
+
+onespec_program_test(
+    name = "hello_test",
+    srcs = ["hello.s"],
+    expect_writes = {"console.DATA": "hello.out"},
+    system = ":board",
+)
+
+onespec_system_rtl(name = "board_rtl", system = ":board", programs = [":hello"])

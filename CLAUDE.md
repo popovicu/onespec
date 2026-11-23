@@ -36,7 +36,8 @@ artifact via Bazel. Read `README.md` first.
 - `//iota-isa/...` uses only OneSpec's public API. It will move to its own
   repository later.
 - Framework tests use the shared test ISAs only. Do not create new ad-hoc
-  dummy ISAs; extend a shared one instead.
+  dummy ISAs; extend a shared one instead. `docs/toy` is the tutorial's
+  ISA, and only the tutorial uses it.
 - Generate as much as possible through Bazel.
 - Every change comes with tests.
 

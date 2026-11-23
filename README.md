@@ -121,7 +121,7 @@ everything to look up; [`AGENTS.md`](AGENTS.md) is for AI agents.
 | `onespec/rtl/` | Running generated SystemVerilog in Verilator. |
 | `onespec/web/` | The browser playground. |
 | `iota-isa/` | Iota, built with OneSpec's public API only. |
-| `docs/` | The tutorial and the reference. |
+| `docs/` | The tutorial, its ISA (`docs/toy`), and the reference. |
 
 [Kappa](https://github.com/popovicu/kappa-isa), Iota plus interrupts, is an
 ISA built from outside this repository.

@@ -3,6 +3,7 @@
 This builds Toy, a 16-bit ISA with four registers and eight instructions,
 in a repository of its own. Each step ends with something you can run.
 For every argument and rule, see [`reference.md`](reference.md).
+[`toy/`](toy) holds every file below, built and tested.
 
 ## 1. A repository that uses OneSpec
 
