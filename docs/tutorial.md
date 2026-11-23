@@ -168,3 +168,53 @@ error: format RR: fields add up to 15 bits; instructions are 16 bits
 writing a spec. A few name clashes with the generated Rust show up only
 when building `//:toy`.
 
+## 5. A program
+
+`sum.s`:
+
+```asm
+# Adds 1 to 10 into r1.
+        addi r1, r0, 0      # sum
+        addi r2, r0, 10     # n
+loop:   add  r1, r1, r2
+        addi r2, r2, -1
+        bnz  r2, loop
+done:   bz   r0, done       # halt: jump to itself
+```
+
+A program halts by jumping to itself. `bazel run` runs in another
+directory, so give it absolute paths:
+
+```bash
+bazel run //:toy_asm -- $PWD/sum.s /tmp/sum.bin
+bazel run //:toy_sim -- /tmp/sum.bin --expect r1=55
+```
+
+```
+halted after 33 steps: the instruction at 0xa jumps to itself
+          pc = 0xa (10)
+          r0 = 0x0 (0)
+          r1 = 0x37 (55)
+          r2 = 0x0 (0)
+          r3 = 0x0 (0)
+```
+
+With `--expect r1=54` it fails with `expected r1 = 0x36, got 0x37`.
+`--trace` prints each instruction's address and the registers it changed.
+
+## 6. A test
+
+```starlark
+load("@onespec//onespec:defs.bzl", "onespec", "onespec_program_test")
+
+onespec_program_test(
+    name = "sum_test",
+    srcs = ["sum.s"],
+    expect = {"r1": 55},
+    isa = ":toy",
+)
+```
+
+`bazel test //:sum_test` assembles and runs it. Change the spec and
+every program test checks it still does what it did.
+
