@@ -107,7 +107,7 @@ And rules around them:
 its own, and how to use OneSpec from another repository.
 [`docs/tutorial.md`](docs/tutorial.md) builds a new ISA from nothing, in
 a repository of its own; [`docs/reference.md`](docs/reference.md) has
-everything to look up.
+everything to look up; [`AGENTS.md`](AGENTS.md) is for AI agents.
 
 ## Layout
 

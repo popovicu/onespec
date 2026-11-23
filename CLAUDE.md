@@ -23,6 +23,7 @@ artifact via Bazel. Read `README.md` first.
 - Allowed docs: `README.md` (what and how), `onespec/README.md` (using
   each layer), `docs/reference.md` (everything to look up),
   `docs/tutorial.md` (a first ISA, step by step),
+  `AGENTS.md` (using OneSpec, for AI agents),
   `DESIGN.md` (decisions and why, edited in place),
   `REVISIT.md` (provisional decisions to come back to), `CLAUDE.md` (this
   file), and one `README.md` per ISA. Nothing else unless agreed.
