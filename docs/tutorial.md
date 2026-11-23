@@ -218,3 +218,134 @@ onespec_program_test(
 `bazel test //:sum_test` assembles and runs it. Change the spec and
 every program test checks it still does what it did.
 
+## 7. A board
+
+Programs that print need a device to print to. OneSpec's ready-made
+parts include RAM and a console. Place them on Toy's bus, in
+`board.bzl`:
+
+```starlark
+load("@onespec//onespec:defs.bzl", "at", "system")
+
+BOARD = system("board", devices = [
+    at(0x0000, "ram", ":ram"),
+    at(0xFF00, "console", ":console"),
+])
+```
+
+and make them targets, adding to `BUILD.bazel`:
+
+```starlark
+load("@onespec//onespec:defs.bzl", "onespec_simple_mmio_device", "onespec_system")
+load("@onespec//onespec:parts.bzl", "console", "ram")
+load(":board.bzl", "BOARD")
+
+onespec_simple_mmio_device(name = "ram", spec = ram(0x1000))
+
+onespec_simple_mmio_device(name = "console", spec = console())
+
+onespec_system(name = "board", isa = ":toy", spec = BOARD)
+```
+
+Programs built for the board get its symbols, `bazel-bin/board.s`:
+
+```
+RAM = 0x0
+RAM_SIZE = 0x1000
+CONSOLE = 0xff00
+CONSOLE_SIZE = 0x1
+CONSOLE_DATA = 0xff00
+```
+
+`hello.s` uses one:
+
+```asm
+# Prints the text at msg, up to its 0 byte, on the console.
+        lui  r1, CONSOLE_DATA >> 8  # r1: the console's address
+        addi r2, r0, msg            # r2: the next character's address
+loop:   lbu  r3, 0(r2)
+        bz   r3, done
+        sb   r3, 0(r1)
+        addi r2, r2, 1
+        bz   r0, loop
+done:   bz   r0, done
+msg:    .ascii "Hi, Toy!\n"
+        .byte 0
+```
+
+```starlark
+load("@onespec//onespec:defs.bzl", "onespec_program")
+
+onespec_program(name = "hello", srcs = ["hello.s"], system = ":board")
+```
+
+```bash
+bazel build //:hello
+bazel run //:board_sim -- $PWD/bazel-bin/hello.bin
+```
+
+```
+halted after 50 steps: the instruction at 0xe jumps to itself
+          ...
+console.DATA = "Hi, Toy!\n"
+```
+
+The board's simulator prints the bytes written to each device register.
+A test checks them against a file holding `Hi, Toy!` and a newline:
+
+```starlark
+onespec_program_test(
+    name = "hello_test",
+    srcs = ["hello.s"],
+    expect_writes = {"console.DATA": "hello.out"},
+    system = ":board",
+)
+```
+
+Move the console in `board.bzl` and `hello.s` follows, through
+`CONSOLE_DATA`.
+
+## 8. Hardware
+
+`onespec(name = "toy")` also made Toy's core in SystemVerilog
+(`:toy_sv`), and a test that runs every instruction, with edge-case
+operands, on that core in Verilator and on the simulator:
+
+```bash
+bazel test //:toy_rtl_corpus_test
+```
+
+The first run builds Verilator from source, which takes about a minute.
+The whole board, in hardware, running `hello` and leaving the same trace
+as its simulator:
+
+```starlark
+load("@onespec//onespec:defs.bzl", "onespec_system_rtl")
+
+onespec_system_rtl(name = "board_rtl", system = ":board", programs = [":hello"])
+```
+
+```bash
+bazel test //...
+```
+
+## 9. Where next
+
+- **OSA**, the small C-like language, compiles for an ISA whose spec says
+  how: six registers by role and a recipe per operation. Toy has only
+  three registers that can change, so it cannot; Iota's `osa` section in
+  [`iota-isa/iota.bzl`](../iota-isa/iota.bzl) is a complete one, and
+  [`onespec/README.md`](../onespec/README.md#9-osa-programs) shows how to
+  use it.
+- **A simulator of your own** plugs in through the generated `Sim` trait
+  and is checked against the reference with `onespec_conformance_test`;
+  Iota's [`fast/`](../iota-isa/fast) is one.
+- **Devices of your own**: a `simple_mmio_device` written in the
+  semantics language, or an `mmio_contract` and logic in Rust.
+- **Interrupts**: state registers, an `interrupt(when, then)`, and a
+  device with an `irq` line, such as the `ticker` part.
+  [Kappa](https://github.com/popovicu/kappa-isa), Iota with interrupts,
+  does this from a repository of its own.
+- **A playground** in the browser, `onespec_playground`. Its WebAssembly
+  needs `extra_target_triples = ["wasm32-unknown-unknown"]` in your
+  `rust.toolchain(...)`.
