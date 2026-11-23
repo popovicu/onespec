@@ -1,0 +1,100 @@
+# Programs that exercise Iota, each a test of the registers it ends with.
+
+load("//onespec:defs.bzl", "onespec_diff_test", "onespec_program", "onespec_program_test", "onespec_rtl_test", "osa_binary")
+
+exports_files(
+    glob(["*.s"]),
+    visibility = ["//iota-isa:__subpackages__"],
+)
+
+onespec_program_test(
+    name = "sum_test",
+    size = "small",
+    srcs = ["sum.s"],
+    expect = {
+        "a0": 55,
+        "a1": 0,
+    },
+    isa = "//iota-isa:iota",
+)
+
+onespec_program_test(
+    name = "fib_test",
+    size = "small",
+    srcs = ["fib.s"],
+    expect = {
+        "a0": 55,
+        "sp": 0,
+        "ra": 6,
+        "pc": 6,
+    },
+    isa = "//iota-isa:iota",
+)
+
+onespec_program_test(
+    name = "constants_test",
+    size = "small",
+    srcs = ["constants.s"],
+    expect = {
+        "a0": 0xABCD,
+        "a1": 0x0ABC,
+        "a2": 0xFABC,
+        "t1": 1,
+        "t0": 0,
+    },
+    isa = "//iota-isa:iota",
+)
+
+onespec_program_test(
+    name = "array_test",
+    size = "small",
+    srcs = ["array.s"],
+    expect = {
+        "a0": 15,
+        "t0": 0x10A,
+    },
+    isa = "//iota-isa:iota",
+)
+
+# The same programs in OSA: each must end with the same a0 as its twin.
+[[
+    onespec_program(
+        name = program,
+        srcs = [program + ".s"],
+        isa = "//iota-isa:iota",
+    ),
+    osa_binary(
+        name = program + "_osa",
+        srcs = [program + ".osa"],
+        isa = "//iota-isa:iota",
+    ),
+    onespec_diff_test(
+        name = program + "_diff_test",
+        size = "small",
+        compare = ["a0"],
+        isa = "//iota-isa:iota",
+        programs = [
+            ":" + program,
+            ":%s_osa" % program,
+        ],
+    ),
+] for program in [
+    "array",
+    "fib",
+    "sum",
+]]
+
+# Iota's generated core, in Verilator, runs every program as the simulator does.
+[onespec_rtl_test(
+    name = program + "_rtl_test",
+    size = "small",
+    isa = "//iota-isa:iota",
+    program = ":" + program,
+) for program in [
+    "array",
+    "array_osa",
+    "fib",
+    "fib_osa",
+    "sum",
+    "sum_osa",
+]]

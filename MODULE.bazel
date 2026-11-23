@@ -1,0 +1,32 @@
+module(name = "onespec")
+
+bazel_dep(name = "platforms", version = "1.0.0")
+bazel_dep(name = "rules_shell", version = "0.6.1")
+bazel_dep(name = "bazel_skylib", version = "1.9.0")
+bazel_dep(name = "rules_rust", version = "0.70.0")
+bazel_dep(name = "rules_cc", version = "0.2.4")
+bazel_dep(name = "verilator", version = "5.046.bcr.5")
+
+rust = use_extension("@rules_rust//rust:extensions.bzl", "rust")
+rust.toolchain(
+    edition = "2024",
+    # The playground runs compiled Rust in a browser.
+    extra_target_triples = ["wasm32-unknown-unknown"],
+    versions = ["1.85.0"],
+)
+use_repo(rust, "rust_toolchains")
+
+register_toolchains("@rust_toolchains//:all")
+
+crate = use_extension("@rules_rust//crate_universe:extensions.bzl", "crate")
+crate.spec(
+    features = ["derive"],
+    package = "serde",
+    version = "=1.0.219",
+)
+crate.spec(
+    package = "serde_json",
+    version = "=1.0.140",
+)
+crate.from_specs()
+use_repo(crate, "crates")

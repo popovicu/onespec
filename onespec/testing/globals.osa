@@ -1,0 +1,22 @@
+// Globals and strings: a counter, a table, and text, all in memory.
+var calls = 0;
+var table: u8[4];
+var greeting: *u8 = "hello";
+var neg = -2;
+
+fn len(s: *u8) {
+    calls = calls + 1;
+    var n = 0;
+    while s[n] != 0 {
+        n = n + 1;
+    }
+    return n;
+}
+
+fn main() {
+    table[1] = len(greeting);
+    table[2] = len("a, b");
+    var p: *word = &neg;
+    *p = *p + table[1];
+    return calls + table[1] + table[2] + neg + greeting[4];
+}

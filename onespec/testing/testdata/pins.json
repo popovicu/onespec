@@ -1,0 +1,50 @@
+{
+  "name": "pins",
+  "doc": "",
+  "size": 4,
+  "word_bits": 16,
+  "consts": {
+    "COUNT": 2,
+    "IN": 1,
+    "LOG": 3,
+    "OUT": 0
+  },
+  "state": [
+    {
+      "name": "out",
+      "kind": "reg",
+      "bits": null,
+      "count": null,
+      "reset": 0
+    },
+    {
+      "name": "count",
+      "kind": "reg",
+      "bits": null,
+      "count": null,
+      "reset": 256
+    },
+    {
+      "name": "log",
+      "kind": "array",
+      "bits": 8,
+      "count": 1,
+      "reset": 0
+    }
+  ],
+  "ports": [
+    {
+      "name": "leds",
+      "bits": 8,
+      "input": false
+    },
+    {
+      "name": "buttons",
+      "bits": 8,
+      "input": true
+    }
+  ],
+  "read": "value <- (offset == OUT) ? out : (offset == IN) ? buttons : (offset == COUNT) ? count & 0xFF : 0",
+  "write": "if offset == OUT { out <- value; leds <- value; count <- count + 1 } else if offset == LOG { log[0] <- log[0] ^ value }",
+  "tick": ""
+}

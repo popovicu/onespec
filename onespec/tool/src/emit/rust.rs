@@ -1,0 +1,172 @@
+//! Naming and type helpers shared by the Rust generators.
+
+/// The Rust type of a value exactly `bits` wide.
+pub fn exact_uint(bits: u32, what: &str) -> Result<&'static str, String> {
+    match bits {
+        8 => Ok("u8"),
+        16 => Ok("u16"),
+        32 => Ok("u32"),
+        64 => Ok("u64"),
+        _ => Err(format!("the Rust generators need {what} of 8, 16, 32, or 64 bits, not {bits}")),
+    }
+}
+
+/// The smallest Rust unsigned type that holds `bits` bits.
+pub fn uint(bits: u32) -> &'static str {
+    match bits {
+        0..=8 => "u8",
+        9..=16 => "u16",
+        17..=32 => "u32",
+        _ => "u64",
+    }
+}
+
+/// `sltu` -> `Sltu`, `add_imm` -> `AddImm`.
+pub fn pascal(name: &str) -> String {
+    name.split('_').filter(|w| !w.is_empty()).map(|w| w[..1].to_uppercase() + &w[1..]).collect()
+}
+
+/// Rejects names the Rust generators cannot use: names that clash with what
+/// the generated code itself defines, and names that collide once turned
+/// into Rust names.
+pub fn check_names(isa: &crate::spec::Isa) -> Result<(), String> {
+    let generated = |n: &str| {
+        let numbered =
+            |p: &str| n.strip_prefix(p).is_some_and(|d| !d.is_empty() && d.bytes().all(|b| b.is_ascii_digit()));
+        n.starts_with("l_")
+            || numbered("load")
+            || numbered("store")
+            || matches!(
+                n,
+                "bus"
+                    | "next"
+                    | "insn"
+                    | "f"
+                    | "reg"
+                    | "signed"
+                    | "sext"
+                    | "shl"
+                    | "shru"
+                    | "shrs"
+                    | "fetch"
+                    | "crate"
+                    | "self"
+                    | "super"
+                    | "Self"
+            )
+    };
+    for f in &isa.formats {
+        if let Some(x) = f.operands().find(|x| generated(&x.name)) {
+            return Err(format!("format {}: operand name {} clashes with generated Rust", f.name, x.name));
+        }
+    }
+    // Rust keywords that cannot be escaped as raw identifiers.
+    let unescapable = |n: &str| matches!(n, "self" | "Self" | "crate" | "super");
+    if let Some(i) = isa.insns.iter().find(|i| unescapable(&pascal(&i.name)) || unescapable(&i.name)) {
+        return Err(format!("instruction name {} cannot be a Rust name", i.name));
+    }
+    if let Some(r) = isa.regfiles.iter().find(|r| unescapable(&r.name)) {
+        return Err(format!("register file name {} cannot be a Rust name", r.name));
+    }
+    if let Some(r) = isa.state.iter().find(|r| unescapable(&r.name)) {
+        return Err(format!("state register name {} cannot be a Rust name", r.name));
+    }
+    let unique = |what: &str, names: Vec<(&str, String)>| {
+        for (n, (a, rust)) in names.iter().enumerate() {
+            if let Some((b, _)) = names[n + 1..].iter().find(|(_, other)| other == rust) {
+                return Err(format!("{what} {a} and {b} both become {rust} in Rust"));
+            }
+        }
+        Ok(())
+    };
+    unique("instructions", isa.insns.iter().map(|i| (i.name.as_str(), pascal(&i.name))).collect())?;
+    unique("register files", isa.regfiles.iter().map(|r| (r.name.as_str(), r.name.to_uppercase())).collect())
+}
+
+/// Names that become Rust crates, modules, or fields are lower snake case
+/// (`my_uart`), as Rust expects, and not one Rust cannot escape.
+pub fn snake(what: &str, name: &str) -> Result<(), String> {
+    let mut chars = name.chars();
+    let snake = chars.next().is_some_and(|c| c.is_ascii_lowercase())
+        && chars.all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '_');
+    if !snake || matches!(name, "self" | "super" | "crate") {
+        return Err(format!("{what} name {name} must be lower snake case, and not self, super, or crate"));
+    }
+    Ok(())
+}
+
+/// A spec name as a Rust identifier, escaping keywords (`fn` -> `r#fn`).
+pub fn ident(name: &str) -> String {
+    const KEYWORDS: &[&str] = &[
+        "as", "async", "await", "break", "const", "continue", "crate", "dyn", "else", "enum", "extern", "false", "fn",
+        "for", "if", "impl", "in", "let", "loop", "match", "mod", "move", "mut", "pub", "ref", "return", "static",
+        "struct", "trait", "true", "type", "unsafe", "use", "where", "while", "abstract", "become", "box", "do",
+        "final", "gen", "macro", "override", "priv", "try", "typeof", "unsized", "virtual", "yield",
+    ];
+    if KEYWORDS.contains(&name) { format!("r#{name}") } else { name.to_string() }
+}
+
+/// `text` as comment lines starting with `marker` (`///` or `//!`), each
+/// indented by `indent`. Empty text gives nothing.
+pub fn doc(indent: &str, marker: &str, text: &str) -> String {
+    text.lines().map(|l| format!("{indent}{marker} {l}").trim_end().to_string() + "\n").collect()
+}
+
+/// The comment every generated Rust file starts with.
+pub fn header(isa: &str, what: &str) -> String {
+    format!("//! `{isa}` {what}\n//!\n//! Generated by OneSpec from the `{isa}` spec. Do not edit.\n\n")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn names() {
+        assert_eq!(pascal("sltu"), "Sltu");
+        assert_eq!(pascal("add_imm"), "AddImm");
+        assert_eq!(ident("fn"), "r#fn");
+        assert_eq!(ident("rd"), "rd");
+    }
+
+    #[test]
+    fn pascal_skips_empty_segments() {
+        assert_eq!(pascal("mv_"), "Mv");
+        assert_eq!(pascal("_a__b"), "AB");
+    }
+
+    #[test]
+    fn names_the_rust_generators_cannot_use() {
+        use crate::testing::wide;
+        assert_eq!(check_names(&wide()), Ok(()));
+        let mut isa = wide();
+        isa.formats[2].fields[4].name = "load8".into();
+        assert_eq!(check_names(&isa), Err("format M: operand name load8 clashes with generated Rust".into()));
+        let mut isa = wide();
+        isa.insns[0].name = "s_ltu".into();
+        isa.insns[1].name = "sLtu".into();
+        assert_eq!(check_names(&isa), Err("instructions s_ltu and sLtu both become SLtu in Rust".into()));
+        let mut isa = wide();
+        isa.insns[0].name = "self".into();
+        assert_eq!(check_names(&isa), Err("instruction name self cannot be a Rust name".into()));
+        let mut isa = wide();
+        isa.regfiles[1].name = "crate".into();
+        assert_eq!(check_names(&isa), Err("register file name crate cannot be a Rust name".into()));
+        let mut isa = wide();
+        isa.regfiles[1].name = "X".into();
+        assert_eq!(check_names(&isa), Err("register files x and X both become X in Rust".into()));
+    }
+
+    #[test]
+    fn docs_cover_every_line() {
+        assert_eq!(doc("    ", "///", "One.\n\nTwo."), "    /// One.\n    ///\n    /// Two.\n");
+        assert_eq!(doc("", "//!", ""), "");
+    }
+
+    #[test]
+    fn types() {
+        assert_eq!((uint(1), uint(9), uint(32), uint(33)), ("u8", "u16", "u32", "u64"));
+        assert_eq!(exact_uint(16, "words"), Ok("u16"));
+        assert!(exact_uint(12, "words").unwrap_err().contains("not 12"));
+    }
+}

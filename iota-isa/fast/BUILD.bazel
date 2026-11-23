@@ -1,0 +1,34 @@
+load("@rules_rust//rust:defs.bzl", "rust_library", "rustfmt_test")
+load("//onespec:defs.bzl", "onespec_conformance_test")
+
+# A hand-written Iota simulator, plugged in through the generated `Sim` trait.
+rust_library(
+    name = "fast",
+    srcs = ["fast.rs"],
+    edition = "2024",
+    deps = ["//iota-isa:iota"],
+)
+
+# Checks `fast` against the generated reference: the corpus, and every
+# program in lockstep.
+onespec_conformance_test(
+    name = "fast_conformance_test",
+    size = "small",
+    isa = "//iota-isa:iota",
+    new_sim = "fast::Fast::new()",
+    programs = [
+        "//iota-isa/programs:array.s",
+        "//iota-isa/programs:constants.s",
+        "//iota-isa/programs:fib.s",
+        "//iota-isa/programs:sum.s",
+        "//iota-isa/examples:fib.s",
+        "//iota-isa/examples:hello.s",
+    ],
+    sim = ":fast",
+    system = "//iota-isa/board",
+)
+
+rustfmt_test(
+    name = "rustfmt_test",
+    targets = [":fast"],
+)

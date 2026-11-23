@@ -1,0 +1,40 @@
+# Test input: a device that reads the simulator's standard input, a byte
+# at a time, in Rust and in SystemVerilog alike. Tests give it a file
+# (`stdin` on program tests); run by hand, it reads what is typed.
+
+load("@rules_rust//rust:defs.bzl", "rust_library", "rustfmt_test")
+load("//onespec:defs.bzl", "mmio_contract", "onespec_mmio_contract", "onespec_mmio_device")
+
+package(default_visibility = ["//visibility:public"])
+
+onespec_mmio_contract(
+    name = "stdin_contract",
+    spec = mmio_contract(
+        "stdin",
+        size = 2,
+        word_bits = 8,
+        consts = {"DATA": 0, "STATUS": 1},
+        doc = "Test input: DATA reads the next byte of standard input, 0 at its end; STATUS reads 1 while a byte is waiting.",
+    ),
+)
+
+rust_library(
+    name = "stdin_logic",
+    srcs = ["stdin.rs"],
+    edition = "2024",
+    deps = [":stdin_contract"],
+)
+
+onespec_mmio_device(
+    name = "stdin",
+    contract = ":stdin_contract",
+    logic = ":stdin_logic",
+    rtl = "stdin_device.sv",
+)
+
+rustfmt_test(
+    name = "rustfmt_test",
+    targets = [
+        ":stdin_logic",
+    ],
+)

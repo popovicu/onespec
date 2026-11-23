@@ -1,0 +1,666 @@
+# The shared test ISAs. Framework tests use these and nothing else; extend
+# one of them rather than adding another.
+
+load("@rules_rust//rust:defs.bzl", "rust_test", "rustfmt_test")
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("//onespec:defs.bzl", "at", "onespec", "onespec_conformance_test", "onespec_diff_test", "onespec_mmio_contract", "onespec_program", "onespec_program_test", "onespec_rtl_test", "onespec_simple_mmio_device", "onespec_system", "onespec_system_rtl", "osa_binary", "osa_test", "system")
+load("//tools/golden:golden.bzl", "golden_test")
+load("//onespec/rtl:verilator.bzl", "verilator_binary", "verilator_lint_test")
+load("//onespec:parts.bzl", "console", "gpio", "ram", "ticker", "timer")
+load(":parts.bzl", "IDENT", "PINS", "UART")
+load(":tiny.bzl", "TINY")
+load(":wide.bzl", "WIDE")
+
+package(default_visibility = ["//onespec:__subpackages__"])
+
+exports_files(glob(["testdata/*"]))
+
+onespec(
+    name = "tiny",
+    spec = TINY,
+)
+
+golden_test(
+    name = "tiny_json_test",
+    src = ":tiny_json",
+    golden = "testdata/tiny.json",
+)
+
+golden_test(
+    name = "tiny_md_test",
+    src = ":tiny_md",
+    golden = "testdata/tiny.md",
+)
+
+golden_test(
+    name = "tiny_rs_insn_test",
+    src = ":tiny_rs_insn",
+    golden = "testdata/tiny_insn.rs",
+)
+
+golden_test(
+    name = "tiny_rs_machine_test",
+    src = ":tiny_rs_machine",
+    golden = "testdata/tiny_machine.rs",
+)
+
+golden_test(
+    name = "tiny_rs_execute_test",
+    src = ":tiny_rs_execute",
+    golden = "testdata/tiny_execute.rs",
+)
+
+golden_test(
+    name = "tiny_rs_disasm_test",
+    src = ":tiny_rs_disasm",
+    golden = "testdata/tiny_disasm.rs",
+)
+
+golden_test(
+    name = "tiny_rs_asm_test",
+    src = ":tiny_rs_asm",
+    golden = "testdata/tiny_asm.rs",
+)
+
+golden_test(
+    name = "tiny_rs_sim_test",
+    src = ":tiny_rs_sim",
+    golden = "testdata/tiny_sim.rs",
+)
+
+golden_test(
+    name = "tiny_rs_conformance_test",
+    src = ":tiny_rs_conformance",
+    golden = "testdata/tiny_conformance.rs",
+)
+
+rust_test(
+    name = "tiny_test",
+    size = "small",
+    srcs = ["tiny_test.rs"],
+    edition = "2024",
+    deps = [":tiny"],
+)
+
+onespec(
+    name = "wide",
+    spec = WIDE,
+)
+
+golden_test(
+    name = "wide_json_test",
+    src = ":wide_json",
+    golden = "testdata/wide.json",
+)
+
+golden_test(
+    name = "wide_md_test",
+    src = ":wide_md",
+    golden = "testdata/wide.md",
+)
+
+golden_test(
+    name = "wide_rs_insn_test",
+    src = ":wide_rs_insn",
+    golden = "testdata/wide_insn.rs",
+)
+
+golden_test(
+    name = "wide_rs_machine_test",
+    src = ":wide_rs_machine",
+    golden = "testdata/wide_machine.rs",
+)
+
+golden_test(
+    name = "wide_rs_execute_test",
+    src = ":wide_rs_execute",
+    golden = "testdata/wide_execute.rs",
+)
+
+golden_test(
+    name = "wide_rs_disasm_test",
+    src = ":wide_rs_disasm",
+    golden = "testdata/wide_disasm.rs",
+)
+
+golden_test(
+    name = "wide_rs_asm_test",
+    src = ":wide_rs_asm",
+    golden = "testdata/wide_asm.rs",
+)
+
+golden_test(
+    name = "wide_rs_osa_test",
+    src = ":wide_rs_osa",
+    golden = "testdata/wide_osa.rs",
+)
+
+golden_test(
+    name = "wide_rs_sim_test",
+    src = ":wide_rs_sim",
+    golden = "testdata/wide_sim.rs",
+)
+
+golden_test(
+    name = "wide_rs_conformance_test",
+    src = ":wide_rs_conformance",
+    golden = "testdata/wide_conformance.rs",
+)
+
+rust_test(
+    name = "wide_test",
+    size = "small",
+    srcs = ["wide_test.rs"],
+    edition = "2024",
+    deps = [":wide"],
+)
+
+onespec_program_test(
+    name = "wide_program_test",
+    size = "small",
+    srcs = ["programs/wide.s"],
+    expect = {
+        "x1": 0xFFFFFFFE,
+        "x2": 1,
+        "x3": 0x5B,
+        "mark": 0x31,
+        "pc": 16,
+    },
+    isa = ":wide",
+)
+
+onespec_program(
+    name = "wide_program",
+    srcs = ["programs/wide.s"],
+    isa = ":wide",
+)
+
+onespec_program(
+    name = "wide_forever",
+    srcs = ["programs/wide_forever.s"],
+    isa = ":wide",
+)
+
+sh_test(
+    name = "sim_failures_test",
+    size = "small",
+    srcs = ["sim_failures_test.sh"],
+    args = [
+        "$(rootpath :wide_sim)",
+        "$(rootpath :wide_forever)",
+        "$(rootpath :wide_program)",
+        "$(rootpath :wide_system_sim)",
+        "$(rootpath :wide_system_program)",
+    ],
+    data = [
+        ":wide_forever",
+        ":wide_program",
+        ":wide_sim",
+        ":wide_system_program",
+        ":wide_system_sim",
+    ],
+)
+
+rustfmt_test(
+    name = "rustfmt_test",
+    targets = [
+        ":devices_test",
+        ":tiny_test",
+        ":wide_system_test",
+        ":wide_test",
+    ],
+)
+
+# The reference checked against itself: exercises the macro end to end.
+onespec_conformance_test(
+    name = "wide_conformance_test",
+    size = "small",
+    isa = ":wide",
+    new_sim = "wide::Reference::new()",
+    # Names become test names: wide, wide_2 (repeated), odd_name.
+    programs = [
+        "programs/wide.s",
+        "programs/wide.s",
+        "programs/odd-name.s",
+    ],
+    sim = ":wide",
+)
+
+# The target name may differ from the spec's name; the crate is named after
+# the spec. Building this checks that the generated tools still compile.
+onespec(
+    name = "tiny_renamed",
+    spec = TINY,
+)
+
+# The shared test system: every test part on wide's bus.
+onespec_system(
+    name = "wide_system",
+    isa = ":wide",
+    spec = system(
+        "wide_system",
+        devices = [
+            at(0x0, "mem", ":ram"),
+            at(0x10000, "serial", ":console"),
+            at(0x10010, "pins", ":pins"),
+            # A device whose logic is written by hand.
+            at(0x10020, "uart", "//onespec/testing/uart"),
+            # Through an alias: a system needs no particular spelling.
+            at(0x10030, "gpio", ":gpio_alias"),
+            at(0x10040, "timer", ":timer"),
+            # Named like the core, with a port named like the hardware's wires.
+            at(0x10050, "core", ":ident"),
+            # The same device twice, with others between them.
+            at(0x20000, "bank", ":ram"),
+        ],
+    ),
+)
+
+golden_test(
+    name = "wide_system_json_test",
+    src = ":wide_system_json",
+    golden = "testdata/wide_system.json",
+)
+
+rust_test(
+    name = "wide_system_test",
+    size = "small",
+    srcs = ["wide_system_test.rs"],
+    edition = "2024",
+    # The system brings its ISA's crate and every device's.
+    deps = [":wide_system"],
+)
+
+golden_test(
+    name = "wide_system_md_test",
+    src = ":wide_system_md",
+    golden = "testdata/wide_system.md",
+)
+
+golden_test(
+    name = "wide_system_symbols_test",
+    src = ":wide_system_symbols",
+    golden = "testdata/wide_system.s",
+)
+
+golden_test(
+    name = "wide_system_rs_system_test",
+    src = ":wide_system_rs_system",
+    golden = "testdata/wide_system_system.rs",
+)
+
+sh_test(
+    name = "osa_cli_test",
+    size = "small",
+    srcs = ["osa_cli_test.sh"],
+    args = [
+        "$(rootpath :wide_osa)",
+        "$(rootpath :wide_asm)",
+    ],
+    data = [
+        ":wide_asm",
+        ":wide_osa",
+    ],
+)
+
+sh_test(
+    name = "asm_cli_test",
+    size = "small",
+    srcs = ["asm_cli_test.sh"],
+    args = ["$(rootpath :wide_asm)"],
+    data = [":wide_asm"],
+)
+
+# A program for the system: it uses the system's symbols.
+onespec_program(
+    name = "wide_system_program",
+    srcs = ["programs/wide_system.s"],
+    system = ":wide_system",
+)
+
+onespec_program_test(
+    name = "wide_system_program_test",
+    size = "small",
+    srcs = ["programs/wide_system.s"],
+    expect = {"x2": 0x69},
+    expect_writes = {"serial.DATA": "programs/wide_system.out"},
+    system = ":wide_system",
+)
+
+onespec_mmio_contract(
+    name = "uart_contract",
+    spec = UART,
+)
+
+golden_test(
+    name = "uart_contract_test",
+    src = ":uart_contract_rs_lib",
+    golden = "testdata/uart_contract.rs",
+)
+
+# The shared test devices, as device targets.
+onespec_simple_mmio_device(
+    name = "pins",
+    spec = PINS,
+)
+
+golden_test(
+    name = "pins_json_test",
+    src = ":pins_json",
+    golden = "testdata/pins.json",
+)
+
+golden_test(
+    name = "pins_sv_test",
+    src = ":pins_sv",
+    golden = "testdata/pins_device.sv",
+)
+
+golden_test(
+    name = "pins_logic_test",
+    src = ":pins_logic_lib",
+    golden = "testdata/pins_logic.rs",
+)
+
+# OneSpec's parts, as device targets.
+onespec_simple_mmio_device(
+    name = "console",
+    spec = console(size = 4),
+)
+
+onespec_simple_mmio_device(
+    name = "gpio",
+    spec = gpio(),
+)
+
+alias(
+    name = "gpio_alias",
+    actual = ":gpio",
+)
+
+onespec_simple_mmio_device(
+    name = "ident",
+    spec = IDENT,
+)
+
+# As many bytes as its 8-bit offsets reach: every index is in range.
+onespec_simple_mmio_device(
+    name = "ram256",
+    spec = ram(0x100, name = "ram256"),
+)
+
+onespec_simple_mmio_device(
+    name = "timer",
+    spec = timer(),
+)
+
+onespec_simple_mmio_device(
+    name = "ram",
+    spec = ram(0x4000),
+)
+
+rust_test(
+    name = "devices_test",
+    size = "small",
+    srcs = ["devices_test.rs"],
+    edition = "2024",
+    deps = [
+        ":console",
+        ":gpio",
+        ":pins",
+        ":ram",
+        ":timer",
+    ],
+)
+
+# OSA programs, compiled for wide and checked against the interpreter.
+[osa_test(
+    name = "osa_%s_test" % program,
+    size = "small",
+    srcs = ["%s.osa" % program],
+    isa = ":wide",
+) for program in [
+    "address",
+    "expressions",
+    "fib",
+    "globals",
+    "sieve",
+]]
+
+osa_test(
+    name = "osa_print_test",
+    size = "small",
+    srcs = ["print.osa"],
+    expect_writes = {"serial.DATA": "print.out"},
+    stack_top = "BANK + BANK_SIZE",
+    system = ":wide_system",
+    deps = ["//onespec/osa:arith"],
+)
+
+# The same program in OSA and by hand must end the same.
+osa_binary(
+    name = "sum_osa",
+    srcs = ["sum.osa"],
+    isa = ":wide",
+)
+
+onespec_program(
+    name = "sum",
+    srcs = ["sum.s"],
+    isa = ":wide",
+)
+
+onespec_diff_test(
+    name = "sum_diff_test",
+    size = "small",
+    compare = ["x1"],
+    isa = ":wide",
+    programs = [
+        ":sum",
+        ":sum_osa",
+    ],
+)
+
+# diff_test.sh, behind onespec_diff_test, fails unless both programs halt.
+sh_test(
+    name = "diff_test_test",
+    size = "small",
+    srcs = ["diff_test_test.sh"],
+    args = [
+        "$(rootpath //onespec:diff_test.sh)",
+        "$(rootpath :wide_sim)",
+        "$(rootpath :wide_program)",
+        "$(rootpath :sum)",
+        "$(rootpath :wide_forever)",
+    ],
+    data = [
+        ":sum",
+        ":wide_forever",
+        ":wide_program",
+        ":wide_sim",
+        "//onespec:diff_test.sh",
+    ],
+)
+
+# The Verilator rules, on a hand-written counter.
+verilator_lint_test(
+    name = "counter_lint_test",
+    size = "small",
+    srcs = ["counter.sv"],
+    top = "counter",
+)
+
+verilator_binary(
+    name = "counter",
+    srcs = ["counter.sv"],
+    testbench = "counter_tb.cpp",
+    top = "counter",
+)
+
+sh_test(
+    name = "counter_test",
+    size = "small",
+    srcs = ["counter_test.sh"],
+    args = ["$(rootpath :counter)"],
+    data = [":counter"],
+)
+
+onespec_program(
+    name = "tiny_program",
+    srcs = ["tiny.s"],
+    isa = ":tiny",
+)
+
+# The generated cores, in Verilator, against the simulators.
+[onespec_rtl_test(
+    name = program + "_rtl_test",
+    size = "small",
+    isa = isa,
+    max_steps = 600,
+    program = ":" + program,
+) for program, isa in [
+    ("tiny_program", ":tiny"),
+    ("wide_program", ":wide"),
+    ("sum", ":wide"),
+    ("sum_osa", ":wide"),
+]]
+
+osa_binary(
+    name = "print_osa",
+    srcs = ["print.osa"],
+    stack_top = "BANK + BANK_SIZE",
+    system = ":wide_system",
+    deps = ["//onespec/osa:arith"],
+)
+
+# wide_system in SystemVerilog, generated devices and the hand-written
+# UART together, against the system simulator.
+onespec_system_rtl(
+    name = "wide_system_rtl",
+    programs = [
+        ":print_osa",
+        ":wide_system_program",
+    ],
+    system = ":wide_system",
+)
+
+# A system of one device, which the program runs from: its Rust has one
+# address range to match.
+onespec_system(
+    name = "solo_system",
+    isa = ":wide",
+    spec = system(
+        "solo_system",
+        devices = [at(0x0, "ram", ":ram256")],
+    ),
+)
+
+# Reads standard input through the input device.
+onespec_system(
+    name = "input_system",
+    isa = ":wide",
+    spec = system(
+        "input_system",
+        devices = [
+            at(0x0, "ram", ":ram256"),
+            at(0x100, "input", "//onespec/stdin"),
+            at(0x110, "console", ":console"),
+        ],
+    ),
+)
+
+onespec_program_test(
+    name = "copy_input_test",
+    size = "small",
+    srcs = ["copy_input.s"],
+    expect_writes = {"console.DATA": "copy_input.txt"},
+    stdin = "copy_input.txt",
+    system = ":input_system",
+)
+
+onespec_program(
+    name = "copy_input",
+    srcs = ["copy_input.s"],
+    system = ":input_system",
+)
+
+onespec_system_rtl(
+    name = "input_system_rtl",
+    stdin = {":copy_input": "copy_input.txt"},
+    system = ":input_system",
+)
+
+# Takes interrupts from a ticker. An OSA handler takes about 30
+# instructions, so it is done well before the next.
+onespec_simple_mmio_device(
+    name = "ticker",
+    spec = ticker(60),
+)
+
+onespec_system(
+    name = "ticker_system",
+    isa = ":wide",
+    spec = system(
+        "ticker_system",
+        devices = [
+            at(0x0, "ram", ":ram"),
+            at(0x4000, "ticker", ":ticker"),
+        ],
+    ),
+)
+
+onespec_program_test(
+    name = "interrupts_test",
+    size = "small",
+    srcs = ["interrupts.s"],
+    expect = {
+        "x5": 3,
+        "mark": 1,
+        "pc": 0x24,
+    },
+    system = ":ticker_system",
+)
+
+onespec_program(
+    name = "interrupts",
+    srcs = ["interrupts.s"],
+    system = ":ticker_system",
+)
+
+# The same in OSA.
+osa_test(
+    name = "osa_interrupts_test",
+    size = "small",
+    srcs = ["interrupts.osa"],
+    expect = {"x1": 3},
+    stack_top = "RAM + RAM_SIZE",
+    system = ":ticker_system",
+)
+
+osa_binary(
+    name = "interrupts_osa",
+    srcs = ["interrupts.osa"],
+    stack_top = "RAM + RAM_SIZE",
+    system = ":ticker_system",
+)
+
+onespec_system_rtl(
+    name = "ticker_system_rtl",
+    programs = [
+        ":interrupts",
+        ":interrupts_osa",
+    ],
+    system = ":ticker_system",
+)
+
+onespec_program(
+    name = "solo_program",
+    srcs = ["solo.s"],
+    system = ":solo_system",
+)
+
+onespec_system_rtl(
+    name = "solo_system_rtl",
+    programs = [":solo_program"],
+    system = ":solo_system",
+)

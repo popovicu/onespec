@@ -1,0 +1,89 @@
+load("@rules_rust//rust:defs.bzl", "rust_test")
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("//onespec:defs.bzl", "onespec_playground", "onespec_simple_mmio_device", "onespec_system", "osa_test")
+load("//onespec:parts.bzl", "console", "ram", "timer")
+load(":board.bzl", "BOARD")
+
+onespec_simple_mmio_device(
+    name = "ram",
+    spec = ram(0xFF00),
+)
+
+# Two bytes: a word stored at DATA puts its high byte here too.
+onespec_simple_mmio_device(
+    name = "console",
+    spec = console(size = 2),
+)
+
+# Counts instructions, 16 bits wide.
+onespec_simple_mmio_device(
+    name = "timer",
+    spec = timer(bits = 16),
+)
+
+onespec_system(
+    name = "board",
+    isa = "//iota-isa:iota",
+    spec = BOARD,
+    visibility = ["//iota-isa:__subpackages__"],
+)
+
+# `bazel run //iota-isa/board:playground`, then open http://127.0.0.1:8000/.
+onespec_playground(
+    name = "playground",
+    example = "//iota-isa/examples:fib.osa",
+    stack_top = "RAM + RAM_SIZE",
+    system = ":board",
+    title = "Iota board",
+)
+
+rust_test(
+    name = "playground_test",
+    size = "small",
+    srcs = ["playground_test.rs"],
+    edition = "2024",
+    deps = [":playground_rs"],
+)
+
+# The browser's way in is the WebAssembly module's exports.
+sh_test(
+    name = "playground_wasm_test",
+    size = "small",
+    srcs = ["playground_wasm_test.sh"],
+    args = ["$(rootpath :playground_wasm)"],
+    data = [":playground_wasm"],
+)
+
+# The stack ends just below the console, so a local's last byte is next
+# to it.
+osa_test(
+    name = "byte_store_test",
+    size = "small",
+    srcs = ["byte_store.osa"],
+    expect_writes = {"console.DATA": "byte_store.out"},
+    stack_top = "RAM + RAM_SIZE",
+    system = ":board",
+)
+
+# The input device is just above the timer, so the timer's high byte is
+# next to it.
+osa_test(
+    name = "byte_load_test",
+    size = "small",
+    srcs = ["byte_load.osa"],
+    expect_writes = {"console.DATA": "byte_load.out"},
+    stack_top = "RAM + RAM_SIZE",
+    stdin = "byte_load.in",
+    system = ":board",
+)
+
+# What main returns depends on the input.
+osa_test(
+    name = "input_test",
+    size = "small",
+    srcs = ["input.osa"],
+    expect = {"a0": 0x41},  # "A", the first byte of input
+    stack_top = "RAM + RAM_SIZE",
+    stdin = "byte_load.in",
+    system = ":board",
+)

@@ -1,0 +1,14 @@
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+
+exports_files(
+    ["update.sh"],
+    visibility = ["//visibility:public"],
+)
+
+sh_test(
+    name = "update_test",
+    size = "small",
+    srcs = ["update_test.sh"],
+    args = ["$(rootpath update.sh)"],
+    data = ["update.sh"],
+)

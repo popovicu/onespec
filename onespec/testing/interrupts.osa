@@ -1,0 +1,15 @@
+// Counts interrupts from the ticker until there are three: interrupts.s
+// in OSA.
+var ticks;
+
+interrupt fn tick() {
+    ticks = ticks + 1;
+    var ack: *u8 = TICKER_PENDING;
+    *ack = 0;
+}
+
+fn main() {
+    while ticks != 3 {
+    }
+    return ticks;
+}

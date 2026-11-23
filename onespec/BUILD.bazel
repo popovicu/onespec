@@ -1,0 +1,5 @@
+load(":spec_test.bzl", "spec_test_suite")
+
+spec_test_suite(name = "spec_test")
+
+exports_files(["diff_test.sh"])

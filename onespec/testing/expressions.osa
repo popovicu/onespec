@@ -1,0 +1,39 @@
+// Values in every place code generation keeps them: constants, locals,
+// registers, and memory, around calls, stores, and conditions.
+var g = 5;
+var bytes: u8[8];
+var words: word[4];
+
+fn f3(a, b, c) { return a - b + (c - a) - (b >>u 1); }
+fn mul2(x) { return x + x; }
+fn pick(c, a, b) { return c ? a : b; }
+
+fn walk(p: *u8, n) {
+    var s = 0;
+    var i = 0;
+    while i <u n {
+        s = s + p[i] - (i ^ 3);
+        i = i + 1;
+    }
+    return s;
+}
+
+fn main() {
+    var x = 7;
+    var y = -3;
+    var acc = 0;
+    var i = 0;
+    while i <u 8 {
+        bytes[i] = i + mul2(i) + 0x101;
+        i = i + 1;
+    }
+    words[1] = f3(x, y, g) - f3(g, x, y);
+    words[2] = (x <s y) + (y <s x) + (x >=s y) + (y >=u x) + (x != y) + (x == 7);
+    words[3] = -(pick(x >s y, x, y)) ^ ~g;
+    acc = walk(bytes, 8) + words[1] - words[2] + words[3];
+    acc = acc + (x << 3) - (y >>s 1) + (y >>u 12) + (x & 6 | 9) - (x | y & 12);
+    var p: *word = &acc;
+    *p = *p + pick(acc & 1, mul2(*p), 3 - *p) - words[3];
+    g = g - acc;
+    return acc + g + (&g - &g) + bytes[3] - bytes[7] + walk("hey", 3);
+}

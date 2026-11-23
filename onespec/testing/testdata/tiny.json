@@ -1,0 +1,268 @@
+{
+  "name": "tiny",
+  "doc": "",
+  "insn_bits": 8,
+  "word_bits": 16,
+  "address_bits": 8,
+  "endian": "little",
+  "regfiles": [
+    {
+      "name": "r",
+      "doc": "",
+      "count": 4,
+      "width": 16,
+      "aliases": [],
+      "constants": []
+    }
+  ],
+  "formats": [
+    {
+      "name": "A",
+      "doc": "",
+      "fields": [
+        {
+          "name": "op",
+          "width": 4,
+          "fixed": true,
+          "regfile": null,
+          "signed": false
+        },
+        {
+          "name": "rd",
+          "width": 2,
+          "fixed": false,
+          "regfile": "r",
+          "signed": false
+        },
+        {
+          "name": "rs",
+          "width": 2,
+          "fixed": false,
+          "regfile": "r",
+          "signed": false
+        }
+      ]
+    }
+  ],
+  "insns": [
+    {
+      "name": "mov",
+      "doc": "",
+      "format": "A",
+      "encoding": {
+        "op": 0
+      },
+      "semantics": "rd <- rs; pc <- pc + 1",
+      "semantics_tree": [
+        {
+          "assign": {
+            "file": "r",
+            "reg": "rd"
+          },
+          "value": {
+            "file": "r",
+            "reg": "rs"
+          }
+        },
+        {
+          "assign": {
+            "pc": true
+          },
+          "value": {
+            "a": {
+              "pc": true
+            },
+            "b": {
+              "int": 1
+            },
+            "op": "+"
+          }
+        }
+      ],
+      "custom_asm": null
+    },
+    {
+      "name": "add",
+      "doc": "",
+      "format": "A",
+      "encoding": {
+        "op": 1
+      },
+      "semantics": "rd <- rd + rs; pc <- pc + 1",
+      "semantics_tree": [
+        {
+          "assign": {
+            "file": "r",
+            "reg": "rd"
+          },
+          "value": {
+            "a": {
+              "file": "r",
+              "reg": "rd"
+            },
+            "b": {
+              "file": "r",
+              "reg": "rs"
+            },
+            "op": "+"
+          }
+        },
+        {
+          "assign": {
+            "pc": true
+          },
+          "value": {
+            "a": {
+              "pc": true
+            },
+            "b": {
+              "int": 1
+            },
+            "op": "+"
+          }
+        }
+      ],
+      "custom_asm": null
+    },
+    {
+      "name": "ld",
+      "doc": "",
+      "format": "A",
+      "encoding": {
+        "op": 2
+      },
+      "semantics": "rd <- mem16[rs]; pc <- pc + 1",
+      "semantics_tree": [
+        {
+          "assign": {
+            "file": "r",
+            "reg": "rd"
+          },
+          "value": {
+            "addr": {
+              "file": "r",
+              "reg": "rs"
+            },
+            "mem": 16
+          }
+        },
+        {
+          "assign": {
+            "pc": true
+          },
+          "value": {
+            "a": {
+              "pc": true
+            },
+            "b": {
+              "int": 1
+            },
+            "op": "+"
+          }
+        }
+      ],
+      "custom_asm": null
+    },
+    {
+      "name": "pick",
+      "doc": "",
+      "format": "A",
+      "encoding": {
+        "op": 3
+      },
+      "semantics": "rd <- (rd + rs) ? rs : rd; pc <- pc + 1",
+      "semantics_tree": [
+        {
+          "assign": {
+            "file": "r",
+            "reg": "rd"
+          },
+          "value": {
+            "cond": {
+              "a": {
+                "file": "r",
+                "reg": "rd"
+              },
+              "b": {
+                "file": "r",
+                "reg": "rs"
+              },
+              "op": "+"
+            },
+            "else": {
+              "file": "r",
+              "reg": "rd"
+            },
+            "then": {
+              "file": "r",
+              "reg": "rs"
+            }
+          }
+        },
+        {
+          "assign": {
+            "pc": true
+          },
+          "value": {
+            "a": {
+              "pc": true
+            },
+            "b": {
+              "int": 1
+            },
+            "op": "+"
+          }
+        }
+      ],
+      "custom_asm": null
+    },
+    {
+      "name": "keep",
+      "doc": "",
+      "format": "A",
+      "encoding": {
+        "op": 4
+      },
+      "semantics": "if ~rd { rd <- rs }; pc <- pc + 1",
+      "semantics_tree": [
+        {
+          "else": [],
+          "if": {
+            "a": {
+              "file": "r",
+              "reg": "rd"
+            },
+            "op": "not"
+          },
+          "then": [
+            {
+              "assign": {
+                "file": "r",
+                "reg": "rd"
+              },
+              "value": {
+                "file": "r",
+                "reg": "rs"
+              }
+            }
+          ]
+        },
+        {
+          "assign": {
+            "pc": true
+          },
+          "value": {
+            "a": {
+              "pc": true
+            },
+            "b": {
+              "int": 1
+            },
+            "op": "+"
+          }
+        }
+      ],
+      "custom_asm": null
+    }
+  ]
+}

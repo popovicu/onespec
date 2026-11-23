@@ -1,0 +1,10 @@
+// sum.s in OSA: 1 + 2 + ... + 10, returned in a0.
+fn main() {
+    var sum = 0;
+    var i = 10;
+    while i != 0 {
+        sum = sum + i;
+        i = i - 1;
+    }
+    return sum;
+}

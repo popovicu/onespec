@@ -1,0 +1,44 @@
+// Multiplication and division, which OSA leaves to functions: few small
+// ISAs have instructions for them. Every value is an unsigned word.
+
+// a * b, keeping the low word.
+fn mul(a, b) {
+    var product = 0;
+    while b != 0 {
+        if b & 1 {
+            product = product + a;
+        }
+        a = a << 1;
+        b = b >>u 1;
+    }
+    return product;
+}
+
+// n / d, rounding down, with the remainder stored at `rem`. Dividing by 0
+// gives all ones, remainder n.
+fn divmod(n, d, rem: *word) {
+    var q = 0;
+    var r = 0;
+    var bit = ~(~0 >>u 1);      // the top bit, whatever the word width
+    while bit != 0 {
+        r = r << 1 | ((n & bit) != 0);
+        if r >=u d {
+            r = r - d;
+            q = q | bit;
+        }
+        bit = bit >>u 1;
+    }
+    *rem = r;
+    return q;
+}
+
+fn divu(n, d) {
+    var r;
+    return divmod(n, d, &r);
+}
+
+fn modu(n, d) {
+    var r;
+    divmod(n, d, &r);
+    return r;
+}

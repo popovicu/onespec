@@ -1,0 +1,7 @@
+// Waits for a byte of input and returns it.
+fn main() {
+    var status: *u8 = INPUT_STATUS;
+    var data: *u8 = INPUT_DATA;
+    while *status == 0 {}
+    return *data;
+}

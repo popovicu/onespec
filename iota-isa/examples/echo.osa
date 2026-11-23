@@ -1,0 +1,10 @@
+// Echoes the board's input to its console: every byte of standard input,
+// until there is no more.
+fn main() {
+    var status: *u8 = INPUT_STATUS;
+    var data: *u8 = INPUT_DATA;
+    var console: *u8 = CONSOLE_DATA;
+    while *status != 0 {
+        *console = *data;
+    }
+}

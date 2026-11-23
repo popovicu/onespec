@@ -1,0 +1,32 @@
+// How many instructions recursive Fibonacci takes, by the board's timer.
+
+fn putc(c) {
+    var console: *u8 = CONSOLE_DATA;
+    *console = c;
+}
+
+fn print(n) {
+    if n >=u 10 {
+        print(divu(n, 10));
+    }
+    putc('0' + modu(n, 10));
+}
+
+fn fib(n) {
+    if n <u 2 {
+        return n;
+    }
+    return fib(n - 1) + fib(n - 2);
+}
+
+fn main() {
+    var timer: *word = TIMER_COUNT;
+    *timer = 0;
+    var f = fib(10);
+    var took = *timer;
+    print(f);
+    putc(' ');
+    print(took);
+    putc('\n');
+    return 0;
+}

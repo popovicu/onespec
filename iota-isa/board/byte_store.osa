@@ -1,0 +1,9 @@
+// A byte stored to the top of RAM, just below the console, must not
+// write the console too.
+fn main() {
+    var out: *u8 = CONSOLE_DATA;
+    var buf: u8[2];
+    *out = 'A';
+    buf[1] = 'x';
+    return buf[1];
+}

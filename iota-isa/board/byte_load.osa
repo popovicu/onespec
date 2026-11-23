@@ -1,0 +1,9 @@
+// A byte loaded just below the input device, the timer's high byte, must
+// leave the input alone: the first byte of input is still the first read.
+fn main() {
+    var high: *u8 = TIMER_COUNT + 1;
+    var data: *u8 = INPUT_DATA;
+    var console: *u8 = CONSOLE_DATA;
+    var t = *high;
+    *console = *data;
+}

@@ -1,0 +1,29 @@
+// fib.s in OSA: the first 25 Fibonacci numbers in decimal, one per line,
+// on the board's console. Division comes from OSA's arithmetic library.
+
+fn putc(c) {
+    var console: *u8 = CONSOLE_DATA;
+    *console = c;
+}
+
+fn print(n) {
+    if n >=u 10 {
+        print(divu(n, 10));
+    }
+    putc('0' + modu(n, 10));
+}
+
+fn main() {
+    var a = 0;
+    var b = 1;
+    var left = 25;
+    while left != 0 {
+        print(a);
+        putc('\n');
+        var next = a + b;
+        a = b;
+        b = next;
+        left = left - 1;
+    }
+    return a;
+}

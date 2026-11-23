@@ -1,0 +1,28 @@
+// Prints the first Fibonacci numbers, in decimal, on the serial device.
+fn putc(c) {
+    var serial: *u8 = SERIAL_DATA;
+    *serial = c;
+}
+
+fn print(n) {
+    if n >=u 10 {
+        print(divu(n, 10));
+    }
+    putc('0' + modu(n, 10));
+}
+
+fn main() {
+    var a = 0;
+    var b = 1;
+    var i = 0;
+    while i <u 12 {
+        print(a);
+        putc(' ');
+        var t = a + b;
+        a = b;
+        b = t;
+        i = i + 1;
+    }
+    putc('\n');
+    return a;
+}

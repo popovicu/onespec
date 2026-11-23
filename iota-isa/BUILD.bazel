@@ -1,0 +1,22 @@
+load("@rules_rust//rust:defs.bzl", "rust_test", "rustfmt_test")
+load("//onespec:defs.bzl", "onespec")
+load(":iota.bzl", "IOTA")
+
+onespec(
+    name = "iota",
+    spec = IOTA,
+    visibility = ["//iota-isa:__subpackages__"],
+)
+
+rust_test(
+    name = "iota_test",
+    size = "small",
+    srcs = ["iota_test.rs"],
+    edition = "2024",
+    deps = [":iota"],
+)
+
+rustfmt_test(
+    name = "rustfmt_test",
+    targets = [":iota_test"],
+)

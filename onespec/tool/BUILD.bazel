@@ -1,0 +1,61 @@
+load("@rules_rust//rust:defs.bzl", "rust_binary", "rust_library", "rust_test", "rustfmt_test")
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+
+rust_library(
+    name = "onespec_lib",
+    srcs = glob(
+        ["src/**/*.rs"],
+        exclude = ["src/main.rs"],
+    ),
+    crate_root = "src/lib.rs",
+    edition = "2024",
+    deps = [
+        "//onespec/expr",
+        "//onespec/osa",
+        "@crates//:serde",
+        "@crates//:serde_json",
+    ],
+)
+
+rust_test(
+    name = "onespec_lib_test",
+    size = "small",
+    compile_data = [
+        "//onespec/testing:testdata/pins.json",
+        "//onespec/testing:testdata/tiny.json",
+        "//onespec/testing:testdata/wide.json",
+        "//onespec/testing:testdata/wide_system.json",
+    ],
+    crate = ":onespec_lib",
+)
+
+rust_binary(
+    name = "onespec",
+    srcs = ["src/main.rs"],
+    edition = "2024",
+    visibility = ["//visibility:public"],
+    deps = [
+        ":onespec_lib",
+        "@crates//:serde",
+        "@crates//:serde_json",
+    ],
+)
+
+sh_test(
+    name = "cli_test",
+    size = "small",
+    srcs = ["cli_test.sh"],
+    args = [
+        "$(rootpath :onespec)",
+        "$(rootpath //onespec/testing:testdata/wide.json)",
+    ],
+    data = [
+        ":onespec",
+        "//onespec/testing:testdata/wide.json",
+    ],
+)
+
+rustfmt_test(
+    name = "rustfmt_test",
+    targets = [":onespec", ":onespec_lib", ":onespec_lib_test"],
+)

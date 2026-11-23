@@ -1,0 +1,25 @@
+load("@rules_rust//rust:defs.bzl", "rust_library", "rust_test", "rustfmt_test")
+
+# The expression language shared by instruction semantics and OSA.
+rust_library(
+    name = "expr",
+    srcs = glob(["src/**/*.rs"]),
+    crate_name = "onespec_expr",
+    crate_root = "src/lib.rs",
+    edition = "2024",
+    visibility = ["//onespec:__subpackages__"],
+)
+
+rust_test(
+    name = "expr_test",
+    size = "small",
+    crate = ":expr",
+)
+
+rustfmt_test(
+    name = "rustfmt_test",
+    targets = [
+        ":expr",
+        ":expr_test",
+    ],
+)

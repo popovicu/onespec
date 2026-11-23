@@ -1,0 +1,11 @@
+// fib.s in OSA: recursive Fibonacci, fib(10) returned in a0.
+fn fib(n) {
+    if n <s 2 {
+        return n;
+    }
+    return fib(n - 1) + fib(n - 2);
+}
+
+fn main() {
+    return fib(10);
+}

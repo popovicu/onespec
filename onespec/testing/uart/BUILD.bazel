@@ -1,0 +1,38 @@
+# A device whose logic is written by hand: the contract comes from the
+# spec (`UART` in parts.bzl), the logic from this package.
+
+load("@rules_rust//rust:defs.bzl", "rust_library", "rust_test", "rustfmt_test")
+load("//onespec:defs.bzl", "onespec_mmio_device")
+
+package(default_visibility = ["//onespec:__subpackages__"])
+
+rust_library(
+    name = "uart_logic",
+    srcs = ["uart.rs"],
+    edition = "2024",
+    deps = ["//onespec/testing:uart_contract"],
+)
+
+onespec_mmio_device(
+    name = "uart",
+    contract = "//onespec/testing:uart_contract",
+    logic = ":uart_logic",
+    rtl = "uart_device.sv",
+)
+
+# Depends on the device alone: it brings both the contract and the logic.
+rust_test(
+    name = "uart_test",
+    size = "small",
+    srcs = ["uart_test.rs"],
+    edition = "2024",
+    deps = [":uart"],
+)
+
+rustfmt_test(
+    name = "rustfmt_test",
+    targets = [
+        ":uart_logic",
+        ":uart_test",
+    ],
+)

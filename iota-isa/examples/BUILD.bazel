@@ -1,0 +1,175 @@
+# Demonstrations of Iota: programs on Iota's board, and the generated
+# `iota` crate used as a library.
+#
+#   bazel build //iota-isa/examples:hello
+#   bazel run //iota-isa/board:board_sim -- $PWD/bazel-bin/iota-isa/examples/hello.bin
+#   bazel run //iota-isa/examples:trace -- $PWD/iota-isa/programs/fib.s
+
+load("@rules_rust//rust:defs.bzl", "rust_binary", "rustfmt_test")
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+load("//onespec:defs.bzl", "onespec_diff_test", "onespec_flashed_rtl", "onespec_program", "onespec_program_test", "onespec_system_rtl", "osa_binary", "osa_test")
+
+exports_files(
+    ["fib.osa", "fib.s", "hello.s", "square.s"],
+    visibility = ["//iota-isa:__subpackages__"],
+)
+
+onespec_program(
+    name = "hello",
+    srcs = ["hello.s"],
+    system = "//iota-isa/board",
+)
+
+onespec_program_test(
+    name = "hello_test",
+    size = "small",
+    srcs = ["hello.s"],
+    expect_writes = {"console.DATA": "hello.out"},
+    system = "//iota-isa/board",
+)
+
+onespec_program(
+    name = "fib",
+    srcs = ["fib.s"],
+    system = "//iota-isa/board",
+)
+
+onespec_program_test(
+    name = "fib_test",
+    size = "small",
+    srcs = ["fib.s"],
+    expect_writes = {"console.DATA": "fib.out"},
+    system = "//iota-isa/board",
+)
+
+# fib.s again, in OSA: the same output, from a compiler.
+osa_binary(
+    name = "fib_osa",
+    srcs = ["fib.osa"],
+    stack_top = "RAM + RAM_SIZE",
+    system = "//iota-isa/board",
+    deps = ["//onespec/osa:arith"],
+)
+
+osa_test(
+    name = "fib_osa_test",
+    size = "small",
+    srcs = ["fib.osa"],
+    expect_writes = {"console.DATA": "fib.out"},
+    stack_top = "RAM + RAM_SIZE",
+    system = "//iota-isa/board",
+    deps = ["//onespec/osa:arith"],
+)
+
+osa_binary(
+    name = "hello_osa",
+    srcs = ["hello.osa"],
+    stack_top = "RAM + RAM_SIZE",
+    system = "//iota-isa/board",
+)
+
+# Copies standard input to the console, through the board's input device:
+# `bazel build :echo_osa`, then pipe text into //iota-isa/board:board_sim.
+osa_binary(
+    name = "echo_osa",
+    srcs = ["echo.osa"],
+    stack_top = "RAM + RAM_SIZE",
+    system = "//iota-isa/board",
+)
+
+osa_test(
+    name = "echo_osa_test",
+    size = "small",
+    srcs = ["echo.osa"],
+    expect_writes = {"console.DATA": "echo.txt"},
+    stack_top = "RAM + RAM_SIZE",
+    stdin = "echo.txt",
+    system = "//iota-isa/board",
+)
+
+# The board's timer, read from OSA: `bazel build :timer_osa`, then run it
+# on //iota-isa/board:board_sim.
+osa_binary(
+    name = "timer_osa",
+    srcs = ["timer.osa"],
+    stack_top = "RAM + RAM_SIZE",
+    system = "//iota-isa/board",
+    deps = ["//onespec/osa:arith"],
+)
+
+# Each OSA example prints exactly what its assembly twin prints.
+[onespec_diff_test(
+    name = example + "_diff_test",
+    size = "small",
+    compare = ["console.DATA"],
+    programs = [
+        ":" + example,
+        ":%s_osa" % example,
+    ],
+    system = "//iota-isa/board",
+) for example in [
+    "fib",
+    "hello",
+]]
+
+# The program the walkthrough in the Iota README follows.
+onespec_program_test(
+    name = "square_test",
+    size = "small",
+    srcs = ["square.s"],
+    expect = {"a0": 49},
+    isa = "//iota-isa:iota",
+)
+
+rust_binary(
+    name = "trace",
+    srcs = ["trace.rs"],
+    edition = "2024",
+    deps = ["//iota-isa:iota"],
+)
+
+sh_test(
+    name = "trace_test",
+    size = "small",
+    srcs = ["output_test.sh"],
+    args = [
+        "$(rootpath :trace)",
+        "$(rootpath //iota-isa/programs:sum.s)",
+        "$(rootpath trace_sum.out)",
+    ],
+    data = [
+        "trace_sum.out",
+        ":trace",
+        "//iota-isa/programs:sum.s",
+    ],
+)
+
+rustfmt_test(
+    name = "rustfmt_test",
+    targets = [":trace"],
+)
+
+# The board in SystemVerilog: each example runs on it in Verilator, and
+# must leave the same trace, and print the same, as on the simulator.
+onespec_system_rtl(
+    name = "board_rtl",
+    programs = [
+        ":fib",
+        ":fib_osa",
+        ":hello",
+        ":hello_osa",
+        ":timer_osa",
+    ],
+    # Spelled as any label: a program here needs no entry in `programs`.
+    stdin = {"//iota-isa/examples:echo_osa": "echo.txt"},
+    system = "//iota-isa/board",
+)
+
+# The board with the Fibonacci printer, compiled from OSA, in its RAM from
+# the start: one SystemVerilog file, `fib_board_src/iota_board_top.sv`, with nothing to
+# load. `bazel run //iota-isa/examples:fib_board` runs it in Verilator.
+onespec_flashed_rtl(
+    name = "fib_board",
+    program = ":fib_osa",
+    system = "//iota-isa/board",
+)

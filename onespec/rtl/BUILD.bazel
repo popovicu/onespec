@@ -1,0 +1,17 @@
+# Generated SystemVerilog, and Verilator to check it.
+
+load("@rules_shell//shell:sh_test.bzl", "sh_test")
+
+exports_files([
+    "corpus_test.sh",
+    "verilator_time.cpp",
+    "trace_test.sh",
+])
+
+# trace_test.sh fails when only the way a run ended differs.
+sh_test(
+    name = "trace_test_test",
+    size = "small",
+    srcs = ["trace_test_test.sh"],
+    data = ["trace_test.sh"],
+)

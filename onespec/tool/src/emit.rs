@@ -1,0 +1,30 @@
+//! Generators: each turns a checked spec into one artifact.
+
+pub mod md;
+pub mod rtl_testbench;
+pub mod rust;
+pub mod rust_asm;
+pub mod rust_cli;
+pub mod rust_conformance;
+pub mod rust_contract;
+pub mod rust_corpus;
+pub mod rust_disasm;
+pub mod rust_execute;
+pub mod rust_expr;
+pub mod rust_insn;
+pub mod rust_lib;
+pub mod rust_machine;
+pub mod rust_osa;
+pub mod rust_osa_main;
+pub mod rust_osa_test;
+pub mod rust_playground;
+pub mod rust_sim;
+pub mod rust_simple_logic;
+pub mod rust_system;
+pub mod rust_system_lib;
+pub mod sv_core;
+pub mod sv_device;
+pub mod sv_expr;
+pub mod sv_system;
+pub mod symbols;
+pub mod system_md;

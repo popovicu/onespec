@@ -1,0 +1,35 @@
+load("@rules_rust//rust:defs.bzl", "rust_library", "rust_test", "rustfmt_test")
+load("//onespec:defs.bzl", "osa_library")
+
+# The OSA compiler, as a library.
+rust_library(
+    name = "osa",
+    srcs = glob(["src/**/*.rs"]),
+    crate_name = "onespec_osa",
+    compile_data = ["arith.osa"],
+    crate_root = "src/lib.rs",
+    edition = "2024",
+    visibility = ["//visibility:public"],
+    deps = ["//onespec/expr"],
+)
+
+rust_test(
+    name = "osa_test",
+    size = "small",
+    crate = ":osa",
+)
+
+rustfmt_test(
+    name = "rustfmt_test",
+    targets = [
+        ":osa",
+        ":osa_test",
+    ],
+)
+
+# Multiplication and division, written in OSA.
+osa_library(
+    name = "arith",
+    srcs = ["arith.osa"],
+    visibility = ["//visibility:public"],
+)

@@ -1,0 +1,32 @@
+// Arrays and pointers: how many primes are below 100 (25).
+fn sieve(composite: *u8, n) {
+    var i = 2;
+    while i <u n {
+        if composite[i] == 0 {
+            var j = i + i;
+            while j <u n {
+                composite[j] = 1;
+                j = j + i;
+            }
+        }
+        i = i + 1;
+    }
+}
+
+fn main() {
+    var composite: u8[100];
+    var p: *u8 = composite;
+    var i = 0;
+    while i <u 100 {
+        *(p + i) = 0;
+        i = i + 1;
+    }
+    sieve(composite, 100);
+    var count = 0;
+    i = 2;
+    while i <u 100 {
+        count = count + (composite[i] == 0);
+        i = i + 1;
+    }
+    return count;
+}

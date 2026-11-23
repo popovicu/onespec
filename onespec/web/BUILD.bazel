@@ -1,0 +1,16 @@
+# What turns an ISA or a system into a playground in a browser.
+
+exports_files([
+    "playground.html",
+    "serve.rs",
+])
+
+# WebAssembly, as browsers run it.
+platform(
+    name = "wasm32",
+    constraint_values = [
+        "@platforms//cpu:wasm32",
+        "@platforms//os:none",
+    ],
+    visibility = ["//visibility:public"],
+)

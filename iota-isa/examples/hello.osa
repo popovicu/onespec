@@ -1,0 +1,12 @@
+// hello.s in OSA: a greeting on the board's console.
+fn puts(s: *u8) {
+    var console: *u8 = CONSOLE_DATA;
+    while *s != 0 {
+        *console = *s;
+        s = s + 1;
+    }
+}
+
+fn main() {
+    puts("Hello, Iota!\n");
+}

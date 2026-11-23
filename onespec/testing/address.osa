@@ -1,0 +1,8 @@
+// An address as the result: the interpreter must put globals where the
+// compiled program does.
+var first;
+var second = 7;
+
+fn main() {
+    return &second;
+}

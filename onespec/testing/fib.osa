@@ -1,0 +1,11 @@
+// Recursion: the 15th Fibonacci number, 610.
+fn fib(n) {
+    if n <u 2 {
+        return n;
+    }
+    return fib(n - 1) + fib(n - 2);
+}
+
+fn main() {
+    return fib(15);
+}

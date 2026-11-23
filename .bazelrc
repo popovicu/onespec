@@ -1,0 +1,9 @@
+common --incompatible_disallow_empty_glob
+test --test_output=errors
+# Lint all Rust, generated code included, as part of every build.
+build --aspects=@rules_rust//rust:defs.bzl%rust_clippy_aspect
+build --output_groups=+clippy_checks
+# Format Rust with the workspace's rustfmt.toml.
+build --@rules_rust//rust/settings:rustfmt.toml=//:rustfmt.toml
+# Verilator's build tools use std::filesystem, which needs macOS 10.15.
+build --macos_minimum_os=13.0 --host_macos_minimum_os=13.0

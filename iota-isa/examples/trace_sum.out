@@ -1,0 +1,43 @@
+Listing:
+  0000  6600  ldi a0, 0
+  0002  680a  ldi a1, 10
+  0004  06e0  add a0, a0, a1
+  0006  293f  addi a1, a1, -1
+  0008  99fe  bnz a1, -2
+  000a  a000  jal zero, 0
+
+Trace:
+     1  0000  ldi a0, 0
+     2  0002  ldi a1, 10            a1: 0x0000 -> 0x000a
+     3  0004  add a0, a0, a1        a0: 0x0000 -> 0x000a
+     4  0006  addi a1, a1, -1       a1: 0x000a -> 0x0009
+     5  0008  bnz a1, -2
+     6  0004  add a0, a0, a1        a0: 0x000a -> 0x0013
+     7  0006  addi a1, a1, -1       a1: 0x0009 -> 0x0008
+     8  0008  bnz a1, -2
+     9  0004  add a0, a0, a1        a0: 0x0013 -> 0x001b
+    10  0006  addi a1, a1, -1       a1: 0x0008 -> 0x0007
+    11  0008  bnz a1, -2
+    12  0004  add a0, a0, a1        a0: 0x001b -> 0x0022
+    13  0006  addi a1, a1, -1       a1: 0x0007 -> 0x0006
+    14  0008  bnz a1, -2
+    15  0004  add a0, a0, a1        a0: 0x0022 -> 0x0028
+    16  0006  addi a1, a1, -1       a1: 0x0006 -> 0x0005
+    17  0008  bnz a1, -2
+    18  0004  add a0, a0, a1        a0: 0x0028 -> 0x002d
+    19  0006  addi a1, a1, -1       a1: 0x0005 -> 0x0004
+    20  0008  bnz a1, -2
+    21  0004  add a0, a0, a1        a0: 0x002d -> 0x0031
+    22  0006  addi a1, a1, -1       a1: 0x0004 -> 0x0003
+    23  0008  bnz a1, -2
+    24  0004  add a0, a0, a1        a0: 0x0031 -> 0x0034
+    25  0006  addi a1, a1, -1       a1: 0x0003 -> 0x0002
+    26  0008  bnz a1, -2
+    27  0004  add a0, a0, a1        a0: 0x0034 -> 0x0036
+    28  0006  addi a1, a1, -1       a1: 0x0002 -> 0x0001
+    29  0008  bnz a1, -2
+    30  0004  add a0, a0, a1        a0: 0x0036 -> 0x0037
+    31  0006  addi a1, a1, -1       a1: 0x0001 -> 0x0000
+    32  0008  bnz a1, -2
+    33  000a  jal zero, 0
+  halted: the instruction at 000a jumps to itself
