@@ -3,7 +3,7 @@
 load("//onespec:defs.bzl", "onespec_diff_test", "onespec_program", "onespec_program_test", "onespec_rtl_test", "osa_binary")
 
 exports_files(
-    glob(["*.s"]),
+    glob(["*.s", "*.osa"]),
     visibility = ["//iota-isa:__subpackages__"],
 )
 

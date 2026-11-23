@@ -14,6 +14,12 @@ exports_files(
     visibility = ["//iota-isa:__subpackages__"],
 )
 
+# The top README shows it whole.
+exports_files(
+    ["run_osa.rs"],
+    visibility = ["//:__pkg__"],
+)
+
 onespec_program(
     name = "hello",
     srcs = ["hello.s"],
@@ -144,9 +150,38 @@ sh_test(
     ],
 )
 
+rust_binary(
+    name = "run_osa",
+    srcs = ["run_osa.rs"],
+    edition = "2024",
+    deps = [
+        "//iota-isa:iota",
+        "//onespec/osa",
+    ],
+)
+
+sh_test(
+    name = "run_osa_test",
+    size = "small",
+    srcs = ["output_test.sh"],
+    args = [
+        "$(rootpath :run_osa)",
+        "$(rootpath //iota-isa/programs:sum.osa)",
+        "$(rootpath run_osa_sum.out)",
+    ],
+    data = [
+        "run_osa_sum.out",
+        ":run_osa",
+        "//iota-isa/programs:sum.osa",
+    ],
+)
+
 rustfmt_test(
     name = "rustfmt_test",
-    targets = [":trace"],
+    targets = [
+        ":run_osa",
+        ":trace",
+    ],
 )
 
 # The board in SystemVerilog: each example runs on it in Verilator, and
