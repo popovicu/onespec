@@ -367,5 +367,68 @@ register; `--expect-writes DEVICE.REGISTER=FILE` checks one), and
 `:board_symbols` (`board.s`: each device's base and size, as `CONSOLE`
 and `CONSOLE_SIZE`, and each constant's address, as `CONSOLE_DATA`).
 
-The modules of the generated Rust crate are listed in
-[`onespec/README.md`](../onespec/README.md#4-the-rust-crate).
+## Generated Rust crates
+
+Every crate is `no_std` and needs only `alloc`; the playground runs them
+in WebAssembly. Below, `A`, `W`, and `T` are the address, word,
+and instruction types: `u8`, `u16`, `u32`, or `u64`, as `address_bits`,
+`word_bits`, and `insn_bits` say. The generated source,
+`bazel-bin/<pkg>/toy_rs/<module>.rs`, is the last word.
+
+### The ISA crate
+
+`:toy` is the crate `toy`. Its root re-exports `Insn`, `Machine`,
+`Bus`, `Fault`, `Sim`, and `Reference`.
+
+| Item | What it is |
+| --- | --- |
+| `insn::Insn` | A variant per instruction, its name in PascalCase (`addi` is `Addi`), with a field per operand. An operand holds its field's bits, in the narrowest unsigned type that fits them: a signed 8-bit `imm` of -1 is `0xff`. |
+| `Insn::encode(self) -> T` | The bits. Operand bits beyond their field's width are dropped, so `-1i8 as u8` works. |
+| `Insn::decode(bits: T) -> Option<Insn>` | `None` if no instruction matches, or a register operand is past the file's `count`. |
+| `Insn::name(self)` | The mnemonic. |
+| `Display for Insn` | The assembly, with signed operands signed. A jump's operand prints as its field's value, not a label. |
+| `disasm::R_NAMES` | Each register's assembly name, by index; one constant per register file, named after it. |
+| `machine::Machine` | `pc: A`; an array per register file, named after it (`r: [W; 4]`); and a `W` field per state register. |
+| `Machine::new()`, `Default` | Everything zero, but constant registers and the reset values of state registers. |
+| `Machine::set_r(i, value)` | Writes a register, ignoring constant ones. One per register file. |
+| `Machine::diff(&other)` | A `name: ours vs theirs` line per register that differs. |
+| `machine::Bus` | `read(addr: A) -> u8` and `write(addr: A, value: u8)`: memory and devices, a byte at a time. |
+| `machine::fetch`, `load8`, `store8`, ... | The instruction at an address, and loads and stores of 8 bits up to a word, over a `Bus` in the ISA's byte order. |
+| `Machine::step(&mut bus) -> Result<Insn, Fault>` | Fetches, decodes, and executes the instruction at `pc`, and returns it. |
+| `Machine::execute(insn, &mut bus)` | Executes `insn` as if it were at `pc`, without fetching it. |
+| `Machine::interrupt() -> bool` | Takes an interrupt if `when` holds, doing `then`, and says whether it did. Always `false` without `interrupt`. |
+| `Fault` | `Illegal { pc, bits }`: the bits at `pc` are not an instruction. |
+| `asm::assemble(source) -> Result<Vec<u8>, (usize, AsmError)>` | A whole program, as `toy_asm`; an error comes with its line, from 1. |
+| `asm::assemble_line(text) -> Result<Insn, AsmError>` | One instruction, with no symbols. |
+| `asm::assemble_at(text, pc, &symbols)` | One instruction at `pc`; `symbols: &dyn Fn(&str) -> Option<i128>` gives each name's value. |
+| `asm::AsmError` | `UnknownInstruction`, `Syntax`, `UnknownRegister`, `BadNumber`, `OutOfRange`, `UnknownName`, `DuplicateName`, `Misaligned`, `TooLong`, `UnknownDirective`, `BadString`. |
+| `sim::Sim` | A simulator: `load(program)` resets and loads at 0, `set_state(&Machine)`, `step() -> Result<(), Fault>`, `state() -> Machine`, `read(addr) -> u8`, and `writes()`, every byte the last step wrote, with its address, in order. |
+| `sim::Reference` | The reference simulator: `machine`, and `memory`, a `Memory`. `Reference::new()`. |
+| `sim::Memory` | A `Bus`: a `BTreeMap<A, u8>`, every byte not in it zero. |
+| `sim::Recording::new(&mut bus)` | A `Bus` that passes everything on, recording `reads` and `writes`. |
+| `conformance::run_corpus(&mut dyn Sim)` | Every instruction with edge-case operands, a step each, on the simulator and on `Reference`. `Ok` with the cases run, or the first `Divergence`. |
+| `conformance::run_program(&mut dyn Sim, program, max_steps)` | A program on both, compared after every step, until it halts, faults, or runs `max_steps`. `Ok` with the steps run. |
+| `conformance::Divergence` | `case`, `insn` (its assembly), and `differences`, one `what: reference vs candidate` line each; `Display`. |
+
+### The system crate
+
+`:board` is the crate `board`; use it with the ISA's crate, for `Sim`.
+
+| Item | What it is |
+| --- | --- |
+| `Devices` | A field per device, named as in `at(...)`, of its logic's type. A `Bus` over the address map: an address no device answers reads 0 and ignores writes. `tick()` ticks every device; `irq()` says whether any device asks for an interrupt. |
+| `System` | `machine` and `devices`; `Default`. A `Sim`: `step` takes an interrupt if a device asks and the machine takes it, and otherwise runs one instruction, then ticks every device. |
+
+### Device crates
+
+`:console_contract` is the crate `console_contract`: `Word` (the
+device's word type), `SIZE`, a `Word` constant per named offset
+(`DATA`), and the trait `Console: Default` its logic implements:
+`read(offset) -> u8`, `write(offset, value)`, `tick()` (by default
+nothing), `irq() -> bool` with an interrupt line, and per port, `name()
+-> uN` for an output or `set_name(value)` for an input. Call them with
+the trait in scope: `use console_contract::Console as _;`.
+
+`:console_logic`, from a `simple_mmio_device`, is the crate
+`console_logic`: the struct `Console`, with a public field per state
+register (a `Word`) and per array (a `Vec`), implementing the trait.

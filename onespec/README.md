@@ -78,6 +78,9 @@ it from any Rust target:
 | `sim` | the `Sim` trait, and `Reference`, a simulator with plain memory |
 | `conformance` | checks any `Sim` against `Reference` (section 7) |
 
+Every item, and the crates of systems and devices, is in
+[`docs/reference.md`](../docs/reference.md#generated-rust-crates).
+
 ```rust
 use my_isa::{Reference, Sim};
 
