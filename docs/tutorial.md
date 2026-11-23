@@ -306,7 +306,145 @@ onespec_program_test(
 Move the console in `board.bzl` and `hello.s` follows, through
 `CONSOLE_DATA`.
 
-## 8. Hardware
+## 8. Toy from Rust
+
+The assembler and the simulators above are thin programs over two Rust
+crates, and the crates are yours too: `:toy`, the `no_std` crate `toy`
+that `onespec(name = "toy")` made, and `:board`, the crate `board`. A
+compiler back end, a debugger, a test generator, or a simulator in
+firmware or a browser starts from them.
+
+`toy_test.rs`:
+
+```rust
+//! Toy from Rust: the generated `toy` and `board` crates as libraries.
+
+use toy::{Bus, Insn, Machine, Reference, Sim};
+
+#[test]
+fn instructions_are_values() {
+    let insn = Insn::Addi { rd: 1, rs: 0, imm: 5 };
+    assert_eq!(insn.encode(), 0x1405);
+    assert_eq!(Insn::decode(0x1405), Some(insn));
+    assert_eq!(insn.to_string(), "addi r1, r0, 5");
+    assert_eq!(toy::asm::assemble_line("addi r1, r0, 5"), Ok(insn));
+    // Operands are the field's bits: -1 in 8 bits is 0xff.
+    assert_eq!(Insn::Addi { rd: 2, rs: 2, imm: 0xff }.to_string(), "addi r2, r2, -1");
+}
+
+/// Runs a simulator until an instruction jumps to itself. Returns the
+/// state it halts in and every byte written, with its address.
+fn run(sim: &mut impl Sim) -> (Machine, Vec<(u16, u8)>) {
+    let mut writes = Vec::new();
+    loop {
+        let pc = sim.state().pc;
+        sim.step().unwrap();
+        writes.extend(sim.writes());
+        if sim.state().pc == pc {
+            return (sim.state(), writes);
+        }
+    }
+}
+
+#[test]
+fn a_program_made_in_rust() {
+    // r1 = 7 * 6, by adding 7 six times, then halt.
+    let mut program = vec![Insn::Addi { rd: 2, rs: 0, imm: 7 }];
+    program.extend([Insn::Add { rd: 1, rs: 1, rt: 2 }; 6]);
+    program.push(Insn::Bz { rs: 0, off: 0 });
+    let bytes: Vec<u8> = program.iter().flat_map(|i| i.encode().to_le_bytes()).collect();
+
+    let mut sim = Reference::new();
+    sim.load(&bytes);
+    assert_eq!(run(&mut sim).0.r[1], 42);
+}
+
+/// Memory and a console of our own: anything that is a `Bus`.
+struct Board {
+    ram: [u8; 0x1000],
+    console: String,
+}
+
+impl Bus for Board {
+    fn read(&mut self, addr: u16) -> u8 {
+        self.ram.get(addr as usize).copied().unwrap_or(0)
+    }
+    fn write(&mut self, addr: u16, value: u8) {
+        match addr {
+            0xFF00 => self.console.push(value as char),
+            _ => self.ram[addr as usize] = value,
+        }
+    }
+}
+
+#[test]
+fn a_machine_on_our_own_bus() {
+    // Our console is at 0xFF00 too.
+    let source = format!("CONSOLE_DATA = 0xFF00\n{}", include_str!("hello.s"));
+    let program = toy::asm::assemble(&source).unwrap();
+    let mut board = Board { ram: [0; 0x1000], console: String::new() };
+    board.ram[..program.len()].copy_from_slice(&program);
+
+    let mut machine = Machine::new();
+    loop {
+        let pc = machine.pc;
+        machine.step(&mut board).unwrap();
+        if machine.pc == pc {
+            break;
+        }
+    }
+    assert_eq!(board.console, "Hi, Toy!\n");
+}
+
+#[test]
+fn the_generated_board() {
+    // The symbol programs built for the board get from `board.s`.
+    let source = format!("CONSOLE_DATA = 0xFF00\n{}", include_str!("hello.s"));
+    let mut board = board::System::default();
+    board.load(&toy::asm::assemble(&source).unwrap());
+    let (_, writes) = run(&mut board);
+    let console: String = writes.iter().filter(|w| w.0 == 0xFF00).map(|w| w.1 as char).collect();
+    assert_eq!(console, "Hi, Toy!\n");
+}
+```
+
+What to notice:
+
+- `Insn` has a variant per instruction. Its operands are the bits of their
+  fields, so `imm: 0xff` is -1. `encode` and `Insn::decode` convert to and
+  from bits, `Display` prints the assembly, and `toy::asm` assembles one
+  line or a whole program.
+- `Machine` is the registers and `pc`, and `step` runs one instruction on
+  any `Bus`: memory, devices, and where they are belong to the bus, which
+  is read and written a byte at a time.
+- `Sim` is what every simulator of Toy implements: `Reference`, on plain
+  memory; the board's `System`, on its devices; and any of yours, which
+  `onespec_conformance_test` checks against `Reference`. `writes()` is
+  every byte the last step wrote, which is how the console's output shows.
+- The test gives `hello.s` the board's `CONSOLE_DATA` itself;
+  `onespec_program` does that from `board.s`.
+
+```starlark
+load("@rules_rust//rust:defs.bzl", "rust_test")
+
+rust_test(
+    name = "toy_test",
+    srcs = ["toy_test.rs"],
+    compile_data = ["hello.s"],
+    edition = "2024",
+    deps = [":board", ":toy"],
+)
+```
+
+```bash
+bazel test //:toy_test
+```
+
+Building the crate writes its source to `bazel-bin/toy_rs/`, a file per
+module, to read: `lib.rs`, `insn.rs`, `machine.rs`, `execute.rs`,
+`disasm.rs`, `asm.rs`, `sim.rs`, and `conformance.rs`.
+
+## 9. Hardware
 
 `onespec(name = "toy")` also made Toy's core in SystemVerilog
 (`:toy_sv`), and a test that runs every instruction, with edge-case
@@ -330,7 +468,7 @@ onespec_system_rtl(name = "board_rtl", system = ":board", programs = [":hello"])
 bazel test //...
 ```
 
-## 9. Where next
+## 10. Where next
 
 - **OSA**, the small C-like language, compiles for an ISA whose spec says
   how: six registers by role and a recipe per operation. Toy has only

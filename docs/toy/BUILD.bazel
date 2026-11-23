@@ -17,7 +17,7 @@ load(":board.bzl", "BOARD")
 load(":toy.bzl", "TOY")
 
 # The files the tutorial shows whole.
-SOURCES = ["toy.bzl", "board.bzl", "sum.s", "hello.s"]
+SOURCES = ["toy.bzl", "board.bzl", "sum.s", "hello.s", "toy_test.rs"]
 
 onespec(name = "toy", spec = TOY, visibility = ["//visibility:public"])
 
@@ -45,7 +45,6 @@ onespec_program_test(
 
 rust_test(
     name = "toy_test",
-    size = "small",
     srcs = ["toy_test.rs"],
     compile_data = ["hello.s"],
     edition = "2024",
