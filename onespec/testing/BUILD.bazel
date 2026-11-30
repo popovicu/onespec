@@ -1,6 +1,7 @@
 # The shared test ISAs. Framework tests use these and nothing else; extend
 # one of them rather than adding another.
 
+load("@bazel_skylib//rules:write_file.bzl", "write_file")
 load("@rules_rust//rust:defs.bzl", "rust_test", "rustfmt_test")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
 load("//onespec:defs.bzl", "at", "onespec", "onespec_conformance_test", "onespec_diff_test", "onespec_mmio_contract", "onespec_program", "onespec_program_test", "onespec_rtl_test", "onespec_simple_mmio_device", "onespec_system", "onespec_system_rtl", "osa_binary", "osa_test", "system")
@@ -480,6 +481,46 @@ sh_test(
         ":wide_sim",
         "//onespec:diff_test.sh",
     ],
+)
+
+# tiny with 8-bit words and without its load: the core must lint clean
+# when nothing reads memory, even where a load is one byte, so the loaded
+# value is never read at all. tiny has no stores, so it covers that itself.
+_TINY_NO_LOAD = json.decode(json.encode(TINY))
+
+_TINY_NO_LOAD["word_bits"] = 8
+
+_TINY_NO_LOAD["regfiles"][0]["width"] = 8
+
+_TINY_NO_LOAD["insns"] = [i for i in _TINY_NO_LOAD["insns"] if i["name"] != "ld"]
+
+write_file(
+    name = "tiny_no_load_raw",
+    out = "tiny_no_load.raw",
+    content = [json.encode(_TINY_NO_LOAD)],
+)
+
+genrule(
+    name = "tiny_no_load_json",
+    srcs = [":tiny_no_load_raw"],
+    outs = ["tiny_no_load.json"],
+    cmd = "$(execpath //onespec/tool:onespec) check $< $@",
+    tools = ["//onespec/tool:onespec"],
+)
+
+genrule(
+    name = "tiny_no_load_sv",
+    srcs = [":tiny_no_load_json"],
+    outs = ["tiny_no_load_hw/tiny_core.sv"],
+    cmd = "$(execpath //onespec/tool:onespec) sv-core $< $@",
+    tools = ["//onespec/tool:onespec"],
+)
+
+verilator_lint_test(
+    name = "tiny_no_load_sv_lint_test",
+    size = "small",
+    srcs = [":tiny_no_load_sv"],
+    top = "tiny_core",
 )
 
 # The Verilator rules, on a hand-written counter.

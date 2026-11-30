@@ -73,8 +73,21 @@ pub fn emit(isa: &Isa) -> Result<String, String> {
     for r in &isa.state {
         writeln!(o, "    logic [{}:0] sr_{n}, next_sr_{n}, int_sr_{n};", w - 1, n = r.name).unwrap();
     }
-    o += "    // The byte within the current access, and what LOAD read.\n";
-    writeln!(o, "    logic [3:0] count;\n    logic [{}:0] loaded;", w - 1).unwrap();
+    let mut temporaries = Vec::new();
+    for insn in &isa.insns {
+        lets(&parse(&insn.semantics).map_err(|e| e.msg)?, &mut temporaries);
+    }
+    if let Some(i) = &isa.interrupt {
+        lets(&parse(&i.then).map_err(|e| e.msg)?, &mut temporaries);
+    }
+    let (execute, loads) = execute(isa, &temporaries)?;
+    o += "    // The byte within the current access, and what LOAD read.\n    logic [3:0] count;\n";
+    if loads {
+        writeln!(o, "    logic [{}:0] loaded;", w - 1).unwrap();
+    } else {
+        o += "    // No instruction reads memory, so nothing reads this.\n";
+        writeln!(o, "    /* verilator lint_off UNUSEDSIGNAL */\n    logic [{}:0] loaded;\n    /* verilator lint_on UNUSEDSIGNAL */", w - 1).unwrap();
+    }
     writeln!(
         o,
         "    // What the instruction asks of memory.
@@ -95,24 +108,18 @@ pub fn emit(isa: &Isa) -> Result<String, String> {
         }
     }
     o += "    /* verilator lint_on UNUSEDSIGNAL */\n";
-    let mut temporaries = Vec::new();
-    for insn in &isa.insns {
-        lets(&parse(&insn.semantics).map_err(|e| e.msg)?, &mut temporaries);
-    }
-    if let Some(i) = &isa.interrupt {
-        lets(&parse(&i.then).map_err(|e| e.msg)?, &mut temporaries);
-    }
     for t in &temporaries {
         writeln!(o, "    logic [{}:0] l_{t};", w - 1).unwrap();
     }
-    o += &execute(isa, &temporaries)?;
+    o += &execute;
     o += &machine(isa);
     o += "endmodule\n";
     Ok(o)
 }
 
-/// The combinational block: what the instruction in `insn` does.
-fn execute(isa: &Isa, temporaries: &[String]) -> Result<String, String> {
+/// The combinational block: what the instruction in `insn` does, and
+/// whether any instruction reads memory.
+fn execute(isa: &Isa, temporaries: &[String]) -> Result<(String, bool), String> {
     let (w, a) = (isa.word_bits, isa.address_bits);
     let mut o = String::from("\n    always_comb begin\n        next_pc = pc;\n");
     for r in &isa.regfiles {
@@ -127,6 +134,7 @@ fn execute(isa: &Isa, temporaries: &[String]) -> Result<String, String> {
         writeln!(o, "        l_{t} = '0;").unwrap();
     }
     let mut lead = "if";
+    let loads = std::cell::Cell::new(false);
     for insn in &isa.insns {
         let f = isa.format(&insn.format).unwrap();
         let (m, v) = insn.match_bits(f);
@@ -157,7 +165,10 @@ fn execute(isa: &Isa, temporaries: &[String]) -> Result<String, String> {
                 None => format!("{w}'({field})"),
             })
         };
-        let load = |_: u32, _: &str| "loaded".to_string();
+        let load = |_: u32, _: &str| {
+            loads.set(true);
+            "loaded".to_string()
+        };
         let element = |_: &str, _: &str| unreachable!("instructions have no arrays");
         let request = |bits: u32, addr: &str| {
             format!("do_load = 1'b1;\nload_addr = {a}'({addr});\nload_bytes = 4'd{};", bits / 8)
@@ -188,7 +199,7 @@ fn execute(isa: &Isa, temporaries: &[String]) -> Result<String, String> {
     }
     o += &interrupt(isa)?;
     o += "    end\n    assign enter = state == FETCH && count == 0 && irq && take;\n";
-    Ok(o)
+    Ok((o, loads.get()))
 }
 
 /// The end of the combinational block, for interrupts: whether `when`
@@ -409,6 +420,16 @@ mod tests {
         assert!(sv.contains("logic [15:0] rf_count [4], next_rf_count [4];"), "{sv}");
         assert!(sv.contains("    logic [3:0] count;\n"), "{sv}");
         assert!(sv.contains("next_rf_count[fd_A_rd] = rf_count[fd_A_rs];"), "{sv}");
+    }
+
+    #[test]
+    fn loaded_is_waived_only_when_nothing_loads() {
+        let plain = "    logic [3:0] count;\n    logic [15:0] loaded;\n";
+        assert!(emit(&tiny()).unwrap().contains(plain));
+        let mut isa = tiny();
+        isa.insns.retain(|i| i.name != "ld");
+        let waived = "    /* verilator lint_off UNUSEDSIGNAL */\n    logic [15:0] loaded;\n";
+        assert!(emit(&isa).unwrap().contains(waived));
     }
 
     #[test]
