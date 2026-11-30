@@ -27,8 +27,11 @@ register_toolchains("@rust_toolchains//:all")
 ```
 
 Copy OneSpec's `.bazelversion`. On macOS, Verilator needs
-`build --macos_minimum_os=13.0 --host_macos_minimum_os=13.0` in
-`.bazelrc`. With a checkout of OneSpec beside yours,
+`build --macos_minimum_os=11.0 --host_macos_minimum_os=11.0` in
+`.bazelrc`. Use 11.0, not later: from 12.0, Rust 1.85 builds proc-macros
+that do not load, and the build stops at
+``can't find crate for `thiserror_impl` ``. With a checkout of OneSpec
+beside yours,
 `local_path_override(module_name = "onespec", path = "../onespec")`
 replaces `git_override`.
 

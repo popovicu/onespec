@@ -5,5 +5,7 @@ build --aspects=@rules_rust//rust:defs.bzl%rust_clippy_aspect
 build --output_groups=+clippy_checks
 # Format Rust with the workspace's rustfmt.toml.
 build --@rules_rust//rust/settings:rustfmt.toml=//:rustfmt.toml
-# Verilator's build tools use std::filesystem, which needs macOS 10.15.
-build --macos_minimum_os=13.0 --host_macos_minimum_os=13.0
+# Verilated C++, built for both target and tools, needs macOS 10.13, and
+# libc++ 11.0. Not 12.0 or later: tools then link with chained fixups,
+# which Rust 1.85's strip corrupts, and no proc-macro loads.
+build --macos_minimum_os=11.0 --host_macos_minimum_os=11.0
