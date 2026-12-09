@@ -4,7 +4,7 @@
 load("@bazel_skylib//rules:write_file.bzl", "write_file")
 load("@rules_rust//rust:defs.bzl", "rust_test", "rustfmt_test")
 load("@rules_shell//shell:sh_test.bzl", "sh_test")
-load("//onespec:defs.bzl", "at", "onespec", "onespec_conformance_test", "onespec_diff_test", "onespec_mmio_contract", "onespec_program", "onespec_program_test", "onespec_rtl_test", "onespec_simple_mmio_device", "onespec_system", "onespec_system_rtl", "osa_binary", "osa_test", "system")
+load("//onespec:defs.bzl", "at", "onespec", "onespec_conformance_test", "onespec_diff_test", "onespec_mmio_contract", "onespec_playground", "onespec_program", "onespec_program_test", "onespec_rtl_test", "onespec_simple_mmio_device", "onespec_system", "onespec_system_rtl", "osa_binary", "osa_test", "system")
 load("//tools/golden:golden.bzl", "golden_test")
 load("//onespec/rtl:verilator.bzl", "verilator_binary", "verilator_lint_test")
 load("//onespec:parts.bzl", "console", "gpio", "ram", "ticker", "timer")
@@ -255,6 +255,21 @@ onespec_system(
             at(0x20000, "bank", ":ram"),
         ],
     ),
+)
+
+# The playground on a system with level outputs: it reports when they change.
+onespec_playground(
+    name = "wide_playground",
+    system = ":wide_system",
+    title = "wide system",
+)
+
+rust_test(
+    name = "wide_playground_test",
+    size = "small",
+    srcs = ["wide_playground_test.rs"],
+    edition = "2024",
+    deps = [":wide_playground_rs"],
 )
 
 golden_test(

@@ -56,8 +56,12 @@ pub enum Mode {
     OsaAssembly,
 }
 
+/// At most this many changes of level outputs are reported.
+const MAX_CHANGES: usize = 10_000;
+
 /// Runs `source` as `mode` says, and reports how it ended: the registers,
-/// the bytes written to each device register, and each level output.
+/// the bytes written to each device register, each level output, and when
+/// each level output changed, as `NAME = VALUE at step N`.
 pub fn report(mode: Mode, source: &str) -> String {
     let asm = match mode {
         Mode::Assembly => format!("{SYMBOLS}{source}"),
@@ -80,6 +84,7 @@ pub fn report(mode: Mode, source: &str) -> String {
     let mut out = String::new();
     let mut steps = 0;
     let mut log = Log::new();
+    let (mut shown, mut changes, mut changed) = (levels(&sim), String::new(), 0);
     out += &loop {
         if steps == 10_000_000 {
             break format!("gave up after {steps} steps\n");
@@ -90,6 +95,16 @@ pub fn report(mode: Mode, source: &str) -> String {
         }
         steps += 1;
         log_writes(&mut log, &sim);
+        let now = levels(&sim);
+        for ((name, old), (_, new)) in shown.iter().zip(&now) {
+            if old != new {
+                if changed < MAX_CHANGES {
+                    changes += &format!("{name} = {new:#x} at step {steps}\n");
+                }
+                changed += 1;
+            }
+        }
+        shown = now;
         if sim.state().pc == pc {
             break format!("halted after {steps} steps\n");
         }
@@ -102,6 +117,10 @@ pub fn report(mode: Mode, source: &str) -> String {
     }
     for (name, value) in levels(&sim) {
         out += &format!("{name:>12} = {value:#x} ({value})\n");
+    }
+    out += &changes;
+    if changed > MAX_CHANGES {
+        out += &format!("and {} more changes\n", changed - MAX_CHANGES);
     }
     if mode == Mode::Osa && INTERPRETED {
         out += &match interpret(source) {
