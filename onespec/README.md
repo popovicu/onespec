@@ -287,8 +287,8 @@ onespec_playground(
 `bazel run :playground` serves a page on http://127.0.0.1:8000/: write a
 program in OSA or assembly, run it on the simulator compiled to
 WebAssembly, and see the registers, what was written to each device
-register, and each level output: where it ended, and the step at which
-each change happened.
+register, the program's size, and each level output: where it ended, and
+the step at which each change happened.
 `:playground_rs` is the same as a Rust library (`report(Mode, source)`),
 for tests.
 

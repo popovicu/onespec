@@ -60,8 +60,9 @@ pub enum Mode {
 const MAX_CHANGES: usize = 10_000;
 
 /// Runs `source` as `mode` says, and reports how it ended: the registers,
-/// the bytes written to each device register, each level output, and when
-/// each level output changed, as `NAME = VALUE at step N`.
+/// the bytes written to each device register, each level output, the
+/// program's size, as `program = N bytes`, and when each level output
+/// changed, as `NAME = VALUE at step N`.
 pub fn report(mode: Mode, source: &str) -> String {
     let asm = match mode {
         Mode::Assembly => format!("{SYMBOLS}{source}"),
@@ -118,6 +119,7 @@ pub fn report(mode: Mode, source: &str) -> String {
     for (name, value) in levels(&sim) {
         out += &format!("{name:>12} = {value:#x} ({value})\n");
     }
+    out += &format!("program = {} bytes\n", program.len());
     out += &changes;
     if changed > MAX_CHANGES {
         out += &format!("and {} more changes\n", changed - MAX_CHANGES);

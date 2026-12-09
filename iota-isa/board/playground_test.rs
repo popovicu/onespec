@@ -19,6 +19,8 @@ fn runs_assembly_with_the_board_symbols() {
         "ldi t0, CONSOLE_DATA & 0xFF\nldh t0, CONSOLE_DATA >> 8\nldi a0, 66\nsw a0, 0(t0)\ndone: jal zero, done",
     );
     assert!(out.contains("console.DATA = \"B\""), "{out}");
+    // Five instructions, two bytes each; the symbols take no room.
+    assert!(out.contains("program = 10 bytes\n"), "{out}");
 }
 
 #[test]
