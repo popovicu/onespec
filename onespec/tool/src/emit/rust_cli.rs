@@ -154,9 +154,13 @@ fn log_writes(log: &mut Log, sim: &Simulator) {
     }
 }
 
-/// Bytes as quoted text.
+/// Bytes as quoted text: as UTF-8 when they are, else with each byte
+/// outside printable ASCII as \xNN, so no byte is lost.
 fn text(bytes: &[u8]) -> String {
-    format!("{:?}", String::from_utf8_lossy(bytes))
+    match std::str::from_utf8(bytes) {
+        Ok(text) => format!("{text:?}"),
+        Err(_) => format!("\"{}\"", bytes.escape_ascii()),
+    }
 }
 "#;
     o

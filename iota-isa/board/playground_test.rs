@@ -22,6 +22,15 @@ fn runs_assembly_with_the_board_symbols() {
 }
 
 #[test]
+fn shows_every_byte_written() {
+    let out = report(
+        Mode::Assembly,
+        "ldi t0, CONSOLE_DATA & 0xFF\nldh t0, CONSOLE_DATA >> 8\nldi a0, 0xAA\nsb a0, 0(t0)\nldi a0, 0x55\nsb a0, 0(t0)\ndone: jal zero, done",
+    );
+    assert!(out.contains(r#"console.DATA = "\xaaU""#), "{out}");
+}
+
+#[test]
 fn shows_the_compiled_assembly_and_errors() {
     assert!(report(Mode::OsaAssembly, "fn main() {}").contains("osa_f_main:"));
     assert_eq!(report(Mode::Osa, "fn main() {\n  return x;\n}"), "program:2:10: unknown name x");
