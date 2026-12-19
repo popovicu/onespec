@@ -1,0 +1,41 @@
+{
+  "name": "tiny",
+  "tokens": [
+    {
+      "kind": "comment",
+      "regex": "#.*"
+    },
+    {
+      "kind": "string",
+      "regex": "\"(?:[^\"\\\\\\n]|\\\\.)*\"?"
+    },
+    {
+      "kind": "directive",
+      "regex": "(?:\\.ascii|\\.byte|\\.word|\\.zero)(?![A-Za-z0-9_.])"
+    },
+    {
+      "kind": "label",
+      "regex": "[A-Za-z_][A-Za-z0-9_]*(?=[ \\t]*:)"
+    },
+    {
+      "kind": "mnemonic",
+      "regex": "(?:mov|add|ld|pick|keep)(?![A-Za-z0-9_.])"
+    },
+    {
+      "kind": "register",
+      "regex": "(?:r0|r1|r2|r3)(?![A-Za-z0-9_.])"
+    },
+    {
+      "kind": "number",
+      "regex": "(?:0x[0-9A-Fa-f]+|0b[01]+|[0-9]+)(?![A-Za-z0-9_.])"
+    },
+    {
+      "kind": "invalid",
+      "regex": "[0-9.][A-Za-z0-9_.]*"
+    },
+    {
+      "kind": "name",
+      "regex": "[A-Za-z_][A-Za-z0-9_]*"
+    }
+  ]
+}

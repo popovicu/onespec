@@ -1,5 +1,6 @@
 //! Generators: each turns a checked spec into one artifact.
 
+pub mod highlight;
 pub mod md;
 pub mod rtl_testbench;
 pub mod rust;

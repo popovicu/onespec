@@ -191,6 +191,8 @@ def onespec(name, spec, **kwargs):
       <name>_json: the checked spec as JSON (<name>.json). Building anything
         fails if the spec is invalid.
       <name>_md: the reference document (<name>.md).
+      <name>_highlight: syntax highlighting data for the ISA's assembly
+        (<name>_highlight.json).
       <name>_rs: the Rust crate itself; <name>_rs_<module> is the source of
         each module.
       <name>_asm: assembler, `<name>_asm <in.s> <out.bin>`.
@@ -216,6 +218,7 @@ def onespec(name, spec, **kwargs):
     json_target = name + "_json"
     _spec_json(name = json_target, out = name + ".json", spec = json.encode(spec), **kwargs)
     _gen(name = name + "_md", generator = "md", spec = json_target, out = name + ".md", **kwargs)
+    _gen(name = name + "_highlight", generator = "highlight", spec = json_target, out = name + "_highlight.json", **kwargs)
     modules = _RUST_MODULES + (["osa"] if spec.osa else [])
     for module in modules:
         _gen(

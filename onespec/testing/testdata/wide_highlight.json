@@ -1,0 +1,41 @@
+{
+  "name": "wide",
+  "tokens": [
+    {
+      "kind": "comment",
+      "regex": "#.*"
+    },
+    {
+      "kind": "string",
+      "regex": "\"(?:[^\"\\\\\\n]|\\\\.)*\"?"
+    },
+    {
+      "kind": "directive",
+      "regex": "(?:\\.ascii|\\.byte|\\.word|\\.zero)(?![A-Za-z0-9_.])"
+    },
+    {
+      "kind": "label",
+      "regex": "[A-Za-z_][A-Za-z0-9_]*(?=[ \\t]*:)"
+    },
+    {
+      "kind": "mnemonic",
+      "regex": "(?:add|sltu|fadd|lbk|jalr|sw|blt|nop|mmv|jmp|sub|and|or|xor|sll|srl|sra|slt|lw|sb|jal|lui|setm|getm|reti)(?![A-Za-z0-9_.])"
+    },
+    {
+      "kind": "register",
+      "regex": "(?:x0|x1|x2|x3|x4|x5|x6|x7|x8|x9|x10|x11|x12|x13|x14|x15|fa|fb|fc|f0|f1|f2)(?![A-Za-z0-9_.])"
+    },
+    {
+      "kind": "number",
+      "regex": "(?:0x[0-9A-Fa-f]+|0b[01]+|[0-9]+)(?![A-Za-z0-9_.])"
+    },
+    {
+      "kind": "invalid",
+      "regex": "[0-9.][A-Za-z0-9_.]*"
+    },
+    {
+      "kind": "name",
+      "regex": "[A-Za-z_][A-Za-z0-9_]*"
+    }
+  ]
+}

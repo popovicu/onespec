@@ -24,7 +24,7 @@
 //!       parts.json: {"core": path, "devices": {instance: {"spec": path or
 //!       null, "rtl": [path...]}}}.
 //!   onespec <generator> <checked.json> <out>
-//!       Runs a generator on a checked spec. Generators: md, rust-lib,
+//!       Runs a generator on a checked spec. Generators: highlight, md, rust-lib,
 //!       rust-insn, rust-machine, rust-execute, rust-disasm, rust-asm, rust-sim,
 //!       rust-conformance,
 //!       rust-asm-main, rust-sim-main.
@@ -157,6 +157,7 @@ fn run(args: &[String]) -> Result<(), Vec<String>> {
         }
         [cmd, input, output] => {
             let generate = match cmd.as_str() {
+                "highlight" => emit::highlight::emit,
                 "md" => |isa: &Isa| Ok(emit::md::emit(isa)),
                 "rust-lib" => emit::rust_lib::emit,
                 "rust-insn" => emit::rust_insn::emit,

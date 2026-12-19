@@ -34,6 +34,12 @@ golden_test(
 )
 
 golden_test(
+    name = "tiny_highlight_test",
+    src = ":tiny_highlight",
+    golden = "testdata/tiny_highlight.json",
+)
+
+golden_test(
     name = "tiny_rs_insn_test",
     src = ":tiny_rs_insn",
     golden = "testdata/tiny_insn.rs",
@@ -98,6 +104,12 @@ golden_test(
     name = "wide_md_test",
     src = ":wide_md",
     golden = "testdata/wide.md",
+)
+
+golden_test(
+    name = "wide_highlight_test",
+    src = ":wide_highlight",
+    golden = "testdata/wide_highlight.json",
 )
 
 golden_test(

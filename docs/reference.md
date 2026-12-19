@@ -353,6 +353,7 @@ whose symbols the programs get. Where a rule takes either, give one.
 | `:toy` | The ISA for the other rules, and the Rust crate `toy` (named after the spec). |
 | `:toy_json` | The checked spec (`toy.json`); building it runs only the check. |
 | `:toy_md` | The reference document (`toy.md`). |
+| `:toy_highlight` | Syntax highlighting data (`toy_highlight.json`): `tokens`, each a `kind` (`comment`, `string`, `directive`, `label`, `mnemonic`, `register`, `number`, `invalid`, `name`) and a `regex`. At each position, the first that matches wins; if none does, skip a character. |
 | `:toy_asm` | `toy_asm <in.s>... <out.bin>`: the sources, in order, as one program. |
 | `:toy_sim` | `toy_sim <program.bin> [--max-steps N] [--trace] [--expect NAME=VALUE]...`: runs until an instruction jumps to itself. |
 | `:toy_sv`, `:toy_rtl` | The core in SystemVerilog (`toy_core`), and in Verilator: `toy_rtl program.bin` prints a trace. |

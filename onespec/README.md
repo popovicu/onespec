@@ -63,6 +63,12 @@ documented in [`tool/src/sem/json.rs`](tool/src/sem/json.rs).
 ISA, the registers, each format's bit layout, and every instruction with
 its encoding, assembly syntax, and semantics.
 
+`bazel build :my_isa_highlight` writes what a code editor or a web page
+needs to color the ISA's assembly: an ordered list of token kinds and
+regular expressions, made from the same templates as the assembler. The
+expressions have no capture groups and use only syntax JavaScript,
+TextMate grammars and Monaco share.
+
 ## 4. The Rust crate
 
 `:my_isa` is also a `no_std` Rust crate, named after the spec. Depend on

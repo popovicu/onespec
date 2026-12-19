@@ -83,6 +83,7 @@ For `onespec(name = "iota", spec = IOTA)`:
 | `:iota` | The ISA: pass it to the other `onespec_*` rules, or depend on it from Rust as the crate `iota`. |
 | `:iota_json` | The checked spec as JSON, with every instruction's semantics parsed, for tools in any language. |
 | `:iota_md` | The reference document. |
+| `:iota_highlight` | Syntax highlighting data for the assembly, for editors and web pages. |
 | `:iota_rs` | A `no_std` Rust crate: instructions, a machine model, assembly, disassembly, a reference simulator, and conformance checks. |
 | `:iota_asm` | Assembler: `iota_asm in.s out.bin`. |
 | `:iota_sim` | Simulator: `iota_sim out.bin --expect a0=55`. |
