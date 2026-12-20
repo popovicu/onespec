@@ -1,5 +1,8 @@
 module(name = "onespec")
 
+# Before rules_cc, so that on macOS its C++ toolchain is the one used: that
+# of rules_cc rejects an SDK file that Xcode 27's clang says it reads.
+bazel_dep(name = "apple_support", version = "2.5.2")
 bazel_dep(name = "platforms", version = "1.0.0")
 bazel_dep(name = "rules_shell", version = "0.6.1")
 bazel_dep(name = "bazel_skylib", version = "1.9.0")
